@@ -44,6 +44,11 @@ services:
       KAFKA_BOOTSTRAP: kafka:29092
       EVENTS_PER_SECOND: ${EVENTS_PER_SECOND:-20}
       MAX_EVENTS: ${MAX_EVENTS:-5000}
+      # balanced: reparte entre zonas (P(zona) ∝ n_zona^BALANCE_ALPHA); random: distribución real;
+      # sequential: primeros registros de enero (comportamiento original, ≈95 % Manhattan)
+      SAMPLING: ${SAMPLING:-balanced}
+      BALANCE_ALPHA: ${BALANCE_ALPHA:-0.25}
+      SEED: ${SEED:-}
     volumes: ["./data:/app/data:ro"]
     depends_on: {init-kafka: {condition: service_completed_successfully}}
     profiles: ["ingest"]
