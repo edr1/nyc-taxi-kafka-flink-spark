@@ -32,7 +32,11 @@ services:
     image: apache/kafka:3.9.1
     depends_on: {kafka: {condition: service_healthy}}
     entrypoint: ["/bin/bash", "-c"]
-    command: ["/opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic nyc.taxi.trips --partitions 3 --replication-factor 1"]
+    command:
+      - >-
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic nyc.taxi.trips --partitions 3 --replication-factor 1 &&
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic nyc.taxi.trips.processed --partitions 3 --replication-factor 1 &&
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --create --if-not-exists --topic nyc.taxi.metrics.window --partitions 1 --replication-factor 1
   producer:
     build: {context: ., dockerfile: python.Dockerfile}
     command: ["python", "producer/taxi_producer.py"]
@@ -73,3 +77,12 @@ services:
     environment: {SPARK_CONF_DIR: /app/spark/conf}
     volumes: ["./results:/app/results"]
     ports: ["18080:18080"]
+  dashboard-realtime:
+    # Mapa con un pin por cada viaje validado por Flink (consume nyc.taxi.trips.processed y nyc.taxi.metrics.window)
+    build: {context: ./dashboard/realtime}
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+      START_OFFSET: latest
+      PORT: '8060'
+    ports: ["8060:8060"]
+    depends_on: {init-kafka: {condition: service_completed_successfully}}

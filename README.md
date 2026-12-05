@@ -36,6 +36,18 @@ docker compose exec spark python spark/historical_analysis.py
 docker compose exec spark python spark/stream_comparison.py
 ```
 
+## Dashboard en tiempo real (mapa de viajes)
+
+`dashboard/realtime/` muestra un pin en el mapa por cada viaje que Flink valida (topics
+`nyc.taxi.trips.processed` y `nyc.taxi.metrics.window`). Después de recrear `init-kafka` y de
+enviar de nuevo `streaming.sql`:
+
+```bash
+docker compose up -d --build dashboard-realtime
+```
+
+Abrir http://localhost:8060 (o http://10.8.0.30:8060). Detalles en `dashboard/realtime/README.md`.
+
 ## Consola visual de Flink
 
 Flink UI: http://localhost:8081. Resultados: `results/batch/` y `results/comparison/`.

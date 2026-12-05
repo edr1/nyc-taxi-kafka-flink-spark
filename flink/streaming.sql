@@ -3,8 +3,12 @@ SET 'parallelism.default' = '1';
 CREATE TABLE taxi_events (
   event_id STRING,
   tpep_pickup_datetime STRING,
+  tpep_dropoff_datetime STRING,
   PULocationID INT,
+  DOLocationID INT,
+  trip_distance DOUBLE,
   total_amount DOUBLE,
+  ingested_at STRING,
   proc_time AS PROCTIME()
 ) WITH (
  'connector'='kafka', 'topic'='nyc.taxi.trips',
@@ -24,6 +28,26 @@ CREATE TABLE live_top3 (
  window_start TIMESTAMP(3), window_end TIMESTAMP(3),
  pickup_zone INT, trips BIGINT, zone_rank BIGINT
 ) WITH ('connector'='print', 'print-identifier'='FLINK_P7_TOP3');
+-- Salidas para el dashboard en tiempo real (dashboard/realtime). Los topics los crea init-kafka.
+-- Un mensaje por viaje válido; processed_at = instante en que Flink lo procesó (mide la latencia).
+CREATE TABLE dashboard_trips (
+ event_id STRING, ingested_at STRING, pickup_datetime STRING, dropoff_datetime STRING,
+ pu_location_id INT, do_location_id INT, trip_distance DOUBLE, total_amount DOUBLE,
+ processed_at TIMESTAMP_LTZ(3)
+) WITH (
+ 'connector'='kafka', 'topic'='nyc.taxi.trips.processed',
+ 'properties.bootstrap.servers'='kafka:29092',
+ 'format'='json', 'json.timestamp-format.standard'='ISO-8601'
+);
+-- Resultado de la ventana tumbling de 1 min por zona (append-only, apto para un topic Kafka).
+CREATE TABLE dashboard_window_metrics (
+ window_start TIMESTAMP(3), window_end TIMESTAMP(3),
+ pu_location_id INT, trips BIGINT, revenue DOUBLE
+) WITH (
+ 'connector'='kafka', 'topic'='nyc.taxi.metrics.window',
+ 'properties.bootstrap.servers'='kafka:29092',
+ 'format'='json', 'json.timestamp-format.standard'='ISO-8601'
+);
 -- Keep queries inline to avoid the Flink 1.20.1 view/planner bug FLINK-37222: "Table planner exception when sql client submit job":
 -- The problem stems from reusing views across different TableEnvironment instances inside the SQL Client framework
 EXECUTE STATEMENT SET
@@ -60,4 +84,16 @@ BEGIN
     GROUP BY window_start,window_end,PULocationID
    )
  ) WHERE zone_rank <= 3;
+ INSERT INTO dashboard_trips
+ SELECT event_id, ingested_at, tpep_pickup_datetime, tpep_dropoff_datetime,
+        PULocationID, DOLocationID, trip_distance, total_amount, proc_time
+ FROM taxi_events
+ WHERE PULocationID BETWEEN 1 AND 263 AND total_amount >= 0
+  AND tpep_pickup_datetime IS NOT NULL;
+ INSERT INTO dashboard_window_metrics
+ SELECT window_start,window_end,PULocationID,COUNT(*),SUM(total_amount)
+ FROM TABLE(TUMBLE(TABLE taxi_events, DESCRIPTOR(proc_time), INTERVAL '1' MINUTE))
+ WHERE PULocationID BETWEEN 1 AND 263 AND total_amount >= 0
+  AND tpep_pickup_datetime IS NOT NULL
+ GROUP BY window_start,window_end,PULocationID;
 END;
