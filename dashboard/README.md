@@ -1,0 +1,113 @@
+# Dashboard de vistas enlazadas · Taxis amarillos de NYC
+
+Proyecto del curso **Visualización de Datos**. Usa el proyecto `nyc-taxi-kafka-flink-spark`
+como referencia (mismos archivos TLC y tabla de zonas) sin modificarlo: todo vive en esta
+carpeta `dashboard/`.
+
+- **Datos:** viajes de taxis amarillos de la TLC, **enero de 2024** (2.964.624 viajes; 2.829.701 válidos tras la limpieza).
+- **Tipo de dato:** multivariado y espacial.
+- **Vista obligatoria:** mapa coroplético por zona de taxi (263 zonas del shapefile oficial).
+
+## Cómo ejecutarlo
+
+```powershell
+cd dashboard
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python prepare_data.py          # un mes; por defecto 2024-01  (opcional: --mes 2024-03)
+.venv\Scripts\python app.py                   # abrir http://127.0.0.1:8050
+```
+
+`prepare_data.py` reutiliza `../data/historical/yellow_tripdata_2024-01.parquet` y
+`../data/reference/taxi_zone_lookup.csv` si existen; si no, los descarga de la página de la TLC.
+El shapefile `taxi_zones.zip` se descarga de la misma página
+(<https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page>). Las salidas quedan en
+`dashboard/data/` (ignorado por git).
+
+## Herramienta elegida: Plotly Dash
+
+- Plotly entrega los eventos que exige el enunciado: **clic** (`clickData`) y **selección con
+  rectángulo o lazo** (`selectedData`), también sobre el mapa.
+- Dash conecta esos eventos con callbacks de Python, así que el filtrado cruzado se hace con
+  pandas/numpy sobre los 2,8 millones de viajes del mes, no con una muestra.
+- El mapa (`Choroplethmap`, MapLibre) no necesita token y acepta el GeoJSON de las zonas.
+- Altair/Vega-Lite también enlaza vistas, pero tendría que embeber los datos en el navegador
+  (inviable con 2,8 M de filas sin agregar previamente).
+
+## Procesamiento (`prepare_data.py`)
+
+1. **Limpieza:** subida dentro del mes, zonas 1–263, duración 1–180 min, distancia 0,1–150 km,
+   velocidad 1–110 km/h, tarifa > 0, propina ≥ 0.
+2. **Join con zonas:** `PULocationID` y `DOLocationID` → distrito y nombre de zona
+   (`taxi_zone_lookup.csv`); el shapefile se disuelve por `LocationID`, se reproyecta de
+   EPSG:2263 (pies) a WGS84 y se simplifica (~20 m) para el mapa web.
+3. **Variables derivadas:**
+
+| Variable | Definición | Unidad |
+|---|---|---|
+| `hora` | hora de subida | h (0–23) |
+| `dia_semana` | día de la semana de subida | 0 = lunes … 6 = domingo |
+| `duracion_min` | bajada − subida | min |
+| `distancia_km` | `trip_distance` × 1,609 | km |
+| `velocidad_kmh` | distancia / duración | km/h |
+| `propina_pct` | propina / tarifa base × 100 (tope 100 %) | % |
+| `tipo_pago` | código TLC → texto | Tarjeta, Efectivo, Otros |
+
+> La TLC solo registra propinas pagadas con tarjeta; en efectivo aparecen como 0 %. Por eso la
+> propina media del mapa y de los indicadores se calcula solo con pagos con tarjeta.
+
+## Vistas e interacciones
+
+Las cinco vistas aplican **filtrado cruzado**: cada una se dibuja con los filtros de todas las
+demás y resalta su propia selección (contorno negro). Los indicadores superiores y la línea
+"Filtros activos" resumen el estado; **Limpiar filtros** lo reinicia.
+
+| # | Vista | Interacción | Qué filtra en las demás |
+|---|---|---|---|
+| 1 | **Mapa coroplético por zona** (origen o destino; color: viajes, propina %, velocidad, tarifa o duración) | **Clic** en una zona (alterna, admite varias) y **rectángulo / lazo** de la barra del mapa | viajes con origen (o destino) en las zonas elegidas |
+| 2 | **Mapa de calor hora × día** (viajes) | **Clic** en una celda (otro clic la quita) | viajes de ese día y franja horaria |
+| 3 | **Barras por tipo de pago** (viajes y %) | **Clic** en una barra (alterna) | viajes con ese tipo de pago |
+| 4 | **Dispersión distancia vs. duración** (muestra aleatoria de hasta 4.000 viajes del filtro actual) | **Rectángulo o lazo** | el filtro se aplica sobre **todos** los viajes, no solo la muestra (polígono del lazo con `shapely`) |
+| 5 | **Histograma de propina (%)** apilado por tipo de pago | **Rectángulo horizontal** (rango, ajustado a clases de 2 puntos) | viajes en ese rango de propina |
+
+El menú "Color del mapa" y el selector Origen/Destino solo cambian lo que muestra el mapa; no
+se cuentan como vínculo entre vistas. Doble clic en la dispersión o el histograma borra su
+selección.
+
+Ejemplos para explorar:
+
+- Rectángulo en la dispersión sobre viajes de 15–35 km → el mapa se enciende en JFK y LaGuardia.
+- Clic en "Efectivo" → el histograma muestra que esos viajes no tienen propina registrada.
+- Clic en la celda "Sábado 1 h" y cambio a "Destino" → el mapa muestra adónde van los viajes de la madrugada del sábado.
+
+## Paleta y textos
+
+- **Categórica:** Okabe-Ito (azul `#0072B2`, bermellón `#D55E00`, verde `#009E73`). Validada con
+  un simulador de deuteranopía, protanopía y tritanopía: diferencia mínima ΔE OKLab ≥ 11 entre
+  pares y contraste ≥ 3:1 sobre blanco.
+- **Secuencial:** Viridis (perceptualmente uniforme, legible con daltonismo y en escala de grises).
+  El mapa de viajes usa **escala logarítmica**, porque los aeropuertos y Midtown concentran
+  órdenes de magnitud más viajes que el resto.
+- **Selección:** contorno negro, para no competir con los colores de los datos.
+- Títulos, ejes, leyendas, tooltips y barra de herramientas en español, con unidades
+  (km, min, km/h, USD, %, n.º de viajes) y formato numérico español (1.234,5).
+
+## Relación con la clase (Semana 4: quadtrees, bundling, cubos)
+
+Las agregaciones de cada vista usan `numpy.bincount` sobre índices discretos (zona, día×hora,
+tipo de pago, clase de propina). Es la idea del **cubo de datos**: contar por celda y luego solo
+sumar pedazos. Cada interacción responde en ≈ 0,2 s con los 2,8 M de viajes. Extensiones
+posibles: precalcular un cubo zona × hora × día × pago para que el tiempo dependa del tamaño del
+cubo y no de las filas, o dibujar los flujos origen-destino con *edge bundling*
+(`datashader.bundling.hammer_bundle`).
+
+## Archivos
+
+```
+dashboard/
+├── prepare_data.py     # descarga/lectura, limpieza, join con zonas, variables derivadas
+├── app.py              # dashboard Dash (5 vistas enlazadas)
+├── assets/style.css    # maquetación
+├── requirements.txt
+└── data/               # generado: viajes_2024-01.parquet, zonas.geojson, zonas.csv
+```
