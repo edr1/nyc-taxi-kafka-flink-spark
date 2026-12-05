@@ -18,6 +18,19 @@ python -m venv .venv
 .venv\Scripts\python app.py                   # abrir http://127.0.0.1:8050
 ```
 
+En Linux (Python ≥ 3.10):
+
+```bash
+cd dashboard
+python3 -m venv .venv && source .venv/bin/activate
+python -m pip install -r requirements.txt
+python prepare_data.py
+HOST=0.0.0.0 PORT=8050 python app.py          # 0.0.0.0 para abrirlo desde otra máquina: http://<ip-del-servidor>:8050
+```
+
+`requirements.txt` usa rangos de versiones, no versiones fijas. Está probado con Python 3.11
+(dash 4.3.0, plotly 5.24, pandas 2.2) y con Python 3.14 (dash 4.5, plotly 7.2, pandas 3.1).
+
 `prepare_data.py` reutiliza `../data/historical/yellow_tripdata_2024-01.parquet` y
 `../data/reference/taxi_zone_lookup.csv` si existen; si no, los descarga de la página de la TLC.
 El shapefile `taxi_zones.zip` se descarga de la misma página
