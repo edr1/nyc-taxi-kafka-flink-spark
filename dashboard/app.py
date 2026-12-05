@@ -338,18 +338,24 @@ def figura_mapa(f: dict, m: dict, modo: str, metrica: str, tema: str, herramient
         colorbar=colorbar_mapa(metrica, zz, tema),
         name="zonas",
     ))
-    # Capa de resaltado: contorno de las zonas seleccionadas.
+    # Capa de resaltado de las zonas seleccionadas: contorno blanco sobre un halo oscuro más ancho,
+    # visible en ambos temas (también sobre el borde blanco fino de las zonas del tema claro).
     sel_ids = f["zonas"]
-    fig.add_trace(go.Choroplethmap(
-        geojson=GEOJSON, featureidkey="properties.LocationID", locations=sel_ids,
-        z=[1] * len(sel_ids), colorscale=[[0, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0)"]], showscale=False,
-        marker=dict(line=dict(width=2.5, color=t["sel"])), hoverinfo="skip", name="selección",
-    ))
+    for nombre, ancho, color in (("selección-halo", 5, "#111111"), ("selección", 2.5, "#ffffff")):
+        fig.add_trace(go.Choroplethmap(
+            geojson=GEOJSON, featureidkey="properties.LocationID", locations=sel_ids,
+            z=[1] * len(sel_ids), colorscale=[[0, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0)"]], showscale=False,
+            marker=dict(line=dict(width=ancho, color=color)), hoverinfo="skip", name=nombre,
+        ))
     fig.update_layout(layout_base(
         tema,
         map=dict(style=estilo_mapa(tema), center=dict(lat=40.705, lon=-73.94), zoom=9.4),
         margin=dict(l=0, r=0, t=0, b=0), uirevision="mapa", clickmode="event", dragmode=herramienta,
         selectionrevision="mapa",
+        # Rectángulo / lazo de selección: contorno blanco grueso y relleno blanco tenue, visible sobre
+        # el mapa y el coroplético (Viridis) en ambos temas.
+        newselection=dict(line=dict(color="#ffffff", width=3, dash="solid"), mode="immediate"),
+        activeselection=dict(fillcolor="#ffffff", opacity=0.18),
     ))
     return fig
 
@@ -798,13 +804,6 @@ app.layout = html.Div([
         html.Div([html.H2("Respuestas rápidas"),
                   html.Div(respuestas(_m0, "origen"), id="respuestas")], className="card resp"),
     ], className="grid"),
-    html.Footer([
-        "Fuente: NYC Taxi & Limousine Commission (TLC), Yellow Taxi Trip Records y Taxi Zone Shapefile. ",
-        "Limpieza: duración 1–180 min, distancia 0,1–150 km, velocidad 1–110 km/h, tarifa > 0. ",
-        "Propina % = propina / tarifa base × 100 (tope 100 %). Paleta: Okabe-Ito y Viridis (aptas para daltonismo) en ambos temas. ",
-        "Mapa base © colaboradores de OpenStreetMap. ",
-        "Doble clic en la dispersión o el histograma borra su selección.",
-    ]),
     dcc.Store(id="filtros", data=FILTROS_VACIOS),
 ], className="page tema-claro", id="pagina")
 
@@ -918,8 +917,9 @@ def redibujar(f, metrica, modo, tema, herramienta):
         mapa["data"][0]["hovertemplate"] = hover_mapa(metrica)
         mapa["data"][0]["colorbar"] = colorbar_mapa(metrica, zz, tema)
         mapa["data"][0]["selectedpoints"] = None
-        mapa["data"][1]["locations"] = f["zonas"]
-        mapa["data"][1]["z"] = [1] * len(f["zonas"])
+        for i in (1, 2):  # halo y contorno de la selección
+            mapa["data"][i]["locations"] = f["zonas"]
+            mapa["data"][i]["z"] = [1] * len(f["zonas"])
         mapa["layout"]["selections"] = []
     disp, disp_sub = figura_dispersion(f, m, tema)
     return (mapa, figura_calor(f, m, tema), figura_pago(f, m, tema), disp, figura_propina(f, m, tema),

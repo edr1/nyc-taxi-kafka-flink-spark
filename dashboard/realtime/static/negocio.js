@@ -234,8 +234,8 @@ window.Negocio = (() => {
       aviso = "No se conoce el muestreo de estos eventos: vuelva a enviar <code>flink/streaming.sql</code> para propagar el campo <code>sampling</code>.";
       cls = "neutro";
     }
-    $("r-aviso").className = "aviso " + cls;
-    $("r-aviso").innerHTML = aviso;
+    //$("r-aviso").className = "aviso " + cls;
+    //$("r-aviso").innerHTML = aviso;
     $("r-base").textContent = `Basado en ${nf.format(N)} viajes recibidos desde la apertura del dashboard · ${usd(I)}`;
   }
 
