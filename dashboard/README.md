@@ -28,6 +28,18 @@ python prepare_data.py
 HOST=0.0.0.0 PORT=8050 python app.py          # 0.0.0.0 para abrirlo desde otra máquina: http://<ip-del-servidor>:8050
 ```
 
+Con Docker, desde la raíz del proyecto (servicio `dashboard-static` de `docker-compose.yml`):
+
+```bash
+docker compose up -d --build dashboard-static   # abrir http://<ip-del-servidor>:8050
+```
+
+El contenedor monta `../data` (Parquet y tabla de zonas del proyecto) y `dashboard/data` (caché).
+Si falta `data/viajes_<MES_TLC>.parquet`, ejecuta `prepare_data.py` antes de arrancar; la primera vez
+descarga el shapefile de zonas de la TLC, por lo que el servidor necesita salida a internet.
+El mapa usa `MAP_STYLE=open-street-map`, que no requiere API key. En local el valor por defecto
+sigue siendo `carto-positron`.
+
 `requirements.txt` usa rangos de versiones, no versiones fijas. Está probado con Python 3.8
 (dash 4.3.0, plotly 7.1, pandas 2.0.3, geopandas 0.13.2), Python 3.11 y Python 3.14. Si el
 servidor tiene un Python más nuevo (`python3.11 --version`), conviene crear el venv con él:

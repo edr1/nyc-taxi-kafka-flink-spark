@@ -29,6 +29,9 @@ from dash import Dash, Input, Output, Patch, State, ctx, dcc, html, no_update
 AQUI = Path(__file__).resolve().parent
 DATA = AQUI / "data"
 MES = os.environ.get("MES_TLC", "2024-01")
+# Estilo del mapa base. "open-street-map" no requiere API key; "carto-positron" puede mostrar
+# "API KEY REQUIRED" cuando se abre desde un dominio/IP no autorizado por CARTO.
+MAP_STYLE = os.environ.get("MAP_STYLE", "carto-positron")
 
 # --------------------------------------------------------------------------------------
 # Paleta (apta para daltonismo)
@@ -238,7 +241,7 @@ def figura_mapa(f: dict, m: dict, modo: str, metrica: str) -> go.Figure:
     ))
     fig.update_layout(layout_base(
         title=dict(text=titulo_mapa(modo, metrica), x=0.01, font=dict(size=15)),
-        map=dict(style="carto-positron", center=dict(lat=40.705, lon=-73.94), zoom=9.4),
+        map=dict(style=MAP_STYLE, center=dict(lat=40.705, lon=-73.94), zoom=9.4),
         margin=dict(l=0, r=0, t=45, b=0), uirevision="mapa", clickmode="event", dragmode="pan",
     ))
     return fig

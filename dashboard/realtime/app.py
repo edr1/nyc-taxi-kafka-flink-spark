@@ -20,6 +20,9 @@ Variables de entorno
     METRICS_TOPIC     nyc.taxi.metrics.window
     START_OFFSET      latest (solo viajes nuevos) | earliest (reproduce el topic completo)
     MODE              kafka | demo  (demo genera viajes sintéticos, sin Kafka ni Flink)
+    BASEMAP           osm (OpenStreetMap, sin API key) | none (sin mapa base) |
+                      URL de teselas XYZ propia, p. ej. https://servidor/{z}/{x}/{y}.png
+    BASEMAP_ATTRIBUTION  atribución cuando BASEMAP es una URL propia
     HOST / PORT       0.0.0.0 / 8060
 
 Ejecutar:  python app.py   y abrir http://localhost:8060
@@ -51,6 +54,19 @@ START_OFFSET = os.getenv("START_OFFSET", "latest")
 MODE = os.getenv("MODE", "kafka").lower()
 HOST = os.getenv("HOST", "0.0.0.0")
 PORT = int(os.getenv("PORT", "8060"))
+BASEMAP = os.getenv("BASEMAP", "osm").strip()
+BASEMAP_ATTRIBUTION = os.getenv("BASEMAP_ATTRIBUTION", "")
+
+
+def config_mapa_base() -> dict:
+    """Teselas raster sin API key. (CARTO responde 'API KEY REQUIRED' fuera de dominios autorizados.)"""
+    if BASEMAP.lower() == "none":
+        return {"tiles": [], "attribution": ""}
+    if "{z}" in BASEMAP:
+        return {"tiles": [BASEMAP], "attribution": BASEMAP_ATTRIBUTION, "maxzoom": 19}
+    return {"tiles": ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+            "attribution": '© <a href="https://www.openstreetmap.org/copyright" target="_blank">colaboradores de OpenStreetMap</a>',
+            "maxzoom": 19}
 
 RECENT_MAX = 400          # viajes recientes que recibe un navegador al conectarse
 BATCH_EVERY_S = 0.25      # frecuencia de envío al navegador
@@ -371,6 +387,12 @@ def index():
     return send_from_directory(STATIC, "index.html")
 
 
+@app.get("/config.js")
+def config_js():
+    js = f"window.MAPA_BASE = {json.dumps(config_mapa_base(), ensure_ascii=False)};"
+    return Response(js, mimetype="application/javascript", headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/api/snapshot")
 def api_snapshot():
     return jsonify(E.snapshot())
@@ -404,7 +426,7 @@ def main() -> None:
     fuente = generar_demo if MODE == "demo" else consumir_kafka
     threading.Thread(target=fuente, daemon=True, name="fuente").start()
     threading.Thread(target=difusor, daemon=True, name="difusor").start()
-    print(f"Dashboard en tiempo real: http://{HOST}:{PORT}  (modo={MODE}, kafka={BOOTSTRAP})", flush=True)
+    print(f"Dashboard en tiempo real: http://{HOST}:{PORT}  (modo={MODE}, kafka={BOOTSTRAP}, mapa base={BASEMAP})", flush=True)
     app.run(host=HOST, port=PORT, threaded=True, debug=False, use_reloader=False)
 
 

@@ -84,5 +84,17 @@ services:
       KAFKA_BOOTSTRAP: kafka:29092
       START_OFFSET: latest
       PORT: '8060'
+      BASEMAP: osm          # teselas OpenStreetMap, sin API key
     ports: ["8060:8060"]
     depends_on: {init-kafka: {condition: service_completed_successfully}}
+  dashboard-static:
+    # Dashboard de vistas enlazadas (dashboard/app.py) sobre un mes histórico; no depende de Kafka.
+    # La primera vez ejecuta prepare_data.py (1-3 min) y guarda el resultado en dashboard/data/.
+    build: {context: ./dashboard}
+    environment:
+      MES_TLC: '2024-01'
+      MAP_STYLE: open-street-map   # sin API key (carto-positron puede mostrar "API KEY REQUIRED")
+    volumes:
+      - ./data:/app/data:ro                    # Parquet y taxi_zone_lookup.csv del proyecto
+      - ./dashboard/data:/app/dashboard/data   # caché de datos preparados
+    ports: ["8050:8050"]

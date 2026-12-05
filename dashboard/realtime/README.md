@@ -97,6 +97,8 @@ MODE=demo python app.py              # PowerShell:  $env:MODE="demo"; python app
 | `METRICS_TOPIC` | `nyc.taxi.metrics.window` | Ventanas de 1 min |
 | `START_OFFSET` | `latest` | `earliest` reproduce todo el topic al arrancar |
 | `MODE` | `kafka` | `demo` = viajes sintéticos |
+| `BASEMAP` | `osm` | `osm` (OpenStreetMap, sin key), `none` o una URL de teselas `https://…/{z}/{x}/{y}.png` |
+| `BASEMAP_ATTRIBUTION` | — | Atribución para una URL propia |
 | `PORT` | `8060` | Puerto HTTP |
 
 ## Notas de interpretación
@@ -109,8 +111,9 @@ MODE=demo python app.py              # PowerShell:  $env:MODE="demo"; python app
 - Los contadores empiezan al arrancar el servicio. Reiniciar el contenedor los pone a cero.
 - La latencia se calcula con `ingested_at` (productor), `processed_at` (Flink) y el reloj del
   dashboard. En Docker todos los contenedores comparten el reloj del host.
-- El mapa base (CARTO) necesita internet en el navegador. Sin él, las zonas y los pines se siguen viendo
-  sobre un fondo liso. MapLibre GL 4.7.1 va incluido en `static/vendor/` (licencia BSD-3).
+- El mapa base son teselas de **OpenStreetMap**, que no requieren API key. No se usa CARTO porque responde
+  "API KEY REQUIRED" fuera de sus dominios autorizados. Se puede cambiar con `BASEMAP` (`none` o una URL XYZ
+  propia). El mapa base necesita internet en el navegador; sin él, las zonas y los pines se ven sobre un fondo liso. MapLibre GL 4.7.1 va incluido en `static/vendor/` (licencia BSD-3).
 - `static/zonas.csv` y `static/zonas.geojson` salen de `../prepare_data.py` (shapefile oficial de la TLC).
   Se copiaron aquí porque `dashboard/data/` está en `.gitignore`.
 

@@ -29,22 +29,22 @@
   const colaInicial = [];
 
   // ---------------------------------------------------------------- mapa
+  // Mapa base raster sin API key (por defecto OpenStreetMap); se configura con BASEMAP en app.py.
+  const MB = window.MAPA_BASE || { tiles: [], attribution: "" };
+  const estilo = {
+    version: 8,
+    sources: {},
+    layers: [{ id: "fondo", type: "background", paint: { "background-color": "#eef1f4" } }],
+  };
+  if (MB.tiles && MB.tiles.length) {
+    estilo.sources.base = { type: "raster", tileSize: 256, tiles: MB.tiles, maxzoom: MB.maxzoom || 19, attribution: MB.attribution };
+    // Desaturado y aclarado para que los pines de colores destaquen sobre el mapa.
+    estilo.layers.push({ id: "base", type: "raster", source: "base",
+      paint: { "raster-saturation": -0.85, "raster-brightness-min": 0.18, "raster-contrast": -0.1, "raster-opacity": 0.95 } });
+  }
   const map = new maplibregl.Map({
     container: "mapa",
-    style: {
-      version: 8,
-      sources: {
-        base: {
-          type: "raster", tileSize: 256,
-          tiles: ["a", "b", "c", "d"].map(s => `https://${s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png`),
-          attribution: "© OpenStreetMap, © CARTO",
-        },
-      },
-      layers: [
-        { id: "fondo", type: "background", paint: { "background-color": "#eef1f4" } },
-        { id: "base", type: "raster", source: "base", paint: { "raster-opacity": 0.9 } },
-      ],
-    },
+    style: estilo,
     bounds: [[-74.26, 40.49], [-73.70, 40.92]],
     fitBoundsOptions: { padding: 20 },
     attributionControl: { compact: true },

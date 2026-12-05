@@ -48,6 +48,19 @@ docker compose up -d --build dashboard-realtime
 
 Abrir http://localhost:8060 (o http://10.8.0.30:8060). Detalles en `dashboard/realtime/README.md`.
 
+## Dashboard estático (vistas enlazadas)
+
+`dashboard/` contiene el dashboard de cinco vistas enlazadas sobre enero de 2024. No depende de
+Kafka ni de Flink:
+
+```bash
+docker compose up -d --build dashboard-static
+docker compose logs -f dashboard-static     # la primera vez prepara los datos (1-3 min)
+```
+
+Abrir http://localhost:8050 (o http://10.8.0.30:8050). Para otro mes, cambiar `MES_TLC` en
+`docker-compose.yml` (por ejemplo `2024-03`) y recrear el servicio.
+
 ## Consola visual de Flink
 
 Flink UI: http://localhost:8081. Resultados: `results/batch/` y `results/comparison/`.
