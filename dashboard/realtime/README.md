@@ -6,7 +6,24 @@ con indicadores que se actualizan en vivo. Complementa al dashboard histórico d
 
 ![captura](captura_realtime.png)
 
-## Flujo de datos
+## Tema claro / oscuro y sistema visual común
+
+El control **Tema** (arriba a la derecha) cambia toda la interfaz: el mapa base (OSM aclarado u
+oscurecido), el sombreado y los contornos de las zonas, los popups, el sunburst y el panel. La
+elección se recuerda en el navegador y también se puede forzar con `?tema=oscuro` o `?tema=claro`
+en la URL. El dashboard histórico admite el mismo parámetro.
+
+Los dos dashboards usan el **mismo sistema visual**:
+
+| Pieza | Dashboard en tiempo real | Dashboard histórico |
+|---|---|---|
+| Interfaz (colores de tema, cabecera, indicadores, tarjetas, botones segmentados, avisos, respuestas) | `static/tema.css` | `assets/tema.css` (**archivo idéntico**) |
+| Colores del tema para mapa y gráficos | `static/tema.js` | `TEMAS` en `app.py` (mismos valores) |
+| Colores de datos | Okabe-Ito por distrito y franja | los mismos, más Okabe-Ito por tipo de pago y Viridis |
+
+Si se modifica `tema.css`, hay que copiarlo en las dos carpetas.
+
+
 
 ```
 producer/taxi_producer.py ──► Kafka  nyc.taxi.trips
@@ -41,7 +58,7 @@ procesado por Flink". Cada instancia usa un grupo de consumidores propio y no in
 | **Sombreado por zona** | Intensidad según los viajes acumulados (escala logarítmica). La zona destella al recibir un viaje y el tooltip muestra su conteo. |
 | **Indicadores** | Viajes procesados, viajes en los últimos 60 s, importe acumulado e importe medio, zona más activa y latencia mediana productor → pantalla (y productor → Flink). |
 | **Última ventana de Flink** | Total y top 5 de zonas de la última ventana de 1 minuto cerrada por Flink (topic `nyc.taxi.metrics.window`). |
-| **Últimos viajes** | Lista en vivo; al hacer clic, el mapa vuela hasta el viaje. |
+| **Últimos viajes** | Lista en vivo, con un viaje nuevo por segundo como máximo para que se pueda leer (el mapa muestra todos). Al hacer clic, el mapa vuela hasta el viaje. |
 | **Sunburst de preguntas de negocio** | Tres vistas sobre los viajes recibidos desde la apertura (ver abajo). Clic en un sector para ampliarlo; se actualiza cada 2 s sin perder el zoom. |
 | **Respuestas rápidas** | Texto calculado en vivo que responde P1, P2 y P7. Avisa si la muestra es balanceada, aleatoria o secuencial. |
 
@@ -141,6 +158,8 @@ dashboard/realtime/
 ├── app.py              # consumidor Kafka + Flask (SSE) + modo demo
 ├── static/
 │   ├── index.html      # estructura
+│   ├── tema.css        # sistema visual común (idéntico a dashboard/assets/tema.css)
+│   ├── tema.js         # tema claro/oscuro: colores para el mapa y el sunburst
 │   ├── realtime.js     # mapa, pines, panel
 │   ├── negocio.js      # sunburst P1/P2/P7 y respuestas rápidas
 │   ├── realtime.css

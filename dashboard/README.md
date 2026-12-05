@@ -123,7 +123,12 @@ Ejemplos para explorar:
   El mapa de viajes usa **escala logarítmica**, porque los aeropuertos y Midtown concentran
   órdenes de magnitud más viajes que el resto.
 - **Selección:** contorno negro, para no competir con los colores de los datos.
-- **Tema claro / oscuro** (control arriba a la derecha; se recuerda en el navegador). Los colores
+- **Sistema visual común con el dashboard en tiempo real:** `assets/tema.css` es idéntico a
+  `realtime/static/tema.css` (cabecera, indicadores, tarjetas, botones segmentados, avisos,
+  respuestas y colores de ambos temas). `TEMAS` en `app.py` tiene los mismos valores que
+  `realtime/static/tema.js`. `assets/style.css` solo contiene la distribución propia de este dashboard.
+- **Tema claro / oscuro** (control arriba a la derecha; se recuerda en el navegador; también
+  `?tema=oscuro` en la URL). Los colores
   de datos son los mismos en ambos temas. En el oscuro, Okabe-Ito tiene contraste ≥ 3,3:1 con el
   fondo, y Viridis omite su 12 % más oscuro para que los valores bajos no se confundan con el fondo.
 - **Distritos** (sunburst y respuestas): Manhattan `#0072B2`, Queens `#D55E00`, Brooklyn `#009E73`,

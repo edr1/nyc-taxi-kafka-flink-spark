@@ -15,8 +15,10 @@ Formato de rótulos homologado con dashboard/realtime: títulos y subtítulos en
 cada tarjeta, importes como "USD 1.234", porcentajes "12,3 %", horas "18–19 h" y tooltips con
 el nombre en negrita seguido de "n viajes · % del total".
 
-Tema claro u oscuro (control superior derecho, se recuerda en el navegador). Colores categóricos
-Okabe-Ito y secuencial Viridis en ambos temas: aptos para daltonismo.
+Tema claro u oscuro (control superior derecho, se recuerda en el navegador; también ?tema=oscuro
+en la URL). Colores categóricos Okabe-Ito y secuencial Viridis en ambos temas: aptos para
+daltonismo. La interfaz usa assets/tema.css, idéntico al de dashboard/realtime/static/tema.css, y
+los colores de TEMAS coinciden con dashboard/realtime/static/tema.js.
 
 Las agregaciones se hacen con numpy.bincount sobre arreglos en memoria
 (idea del "cubo de datos": contar por celda y luego sumar pedazos).
@@ -730,18 +732,21 @@ _inicio, _fin = df.fecha_subida.min(), df.fecha_subida.max()
 _disp0, _disp_sub0 = figura_dispersion(FILTROS_VACIOS, _m0, "claro")
 
 app.layout = html.Div([
+    dcc.Location(id="url", refresh=False),
     html.Header([
         html.Div([
-            html.H1("Viajes de taxis amarillos de Nueva York"),
+            html.H1("Viajes de taxis amarillos de Nueva York · histórico"),
             html.P([
                 f"Registros TLC de {_inicio:%d/%m/%Y} a {_fin:%d/%m/%Y} · {fmt(N)} viajes válidos. ",
                 "Todas las vistas están enlazadas: un clic o una selección en cualquiera filtra a las demás.",
             ]),
         ]),
-        html.Div([html.Span("Tema", className="tema-lbl"),
-                  dcc.RadioItems(id="tema", value="claro", inline=True, persistence=True, persistence_type="local",
-                                 options=[{"label": "Claro", "value": "claro"}, {"label": "Oscuro", "value": "oscuro"}],
-                                 className="seg")], className="tema"),
+        html.Div(html.Div([html.Span("Tema", className="tema-lbl"),
+                           dcc.RadioItems(id="tema", value="claro", inline=True, persistence=True,
+                                          persistence_type="local", className="seg",
+                                          options=[{"label": "Claro", "value": "claro"},
+                                                   {"label": "Oscuro", "value": "oscuro"}])], className="tema"),
+                 className="cab-der"),
     ], className="cabecera"),
     html.Div(kpis(_m0), id="kpis", className="kpis"),
     html.Div([
@@ -781,6 +786,8 @@ app.layout = html.Div([
                                         {"label": "P7 · Top 3 por distrito", "value": "p7"}]),
                 dcc.RadioItems(id="sb-metrica", value="n", inline=True, className="seg",
                                options=[{"label": "Viajes", "value": "n"}, {"label": "Importe (USD)", "value": "imp"}]),
+                html.Button("Ver todo", id="sb-reset", n_clicks=0, className="btn btn-sm",
+                            title="Volver al anillo completo", style={"marginLeft": "auto"}),
             ], className="card-cab sb-cab"),
             html.Div("", id="sb-titulo", className="sub sb-titulo"),
             html.Div(dcc.Graph(id="sunburst", config={**CONFIG, "displayModeBar": False}, style={"height": "100%"},
@@ -802,13 +809,22 @@ app.layout = html.Div([
 ], className="page tema-claro", id="pagina")
 
 
-# ---- 0) Tema: clase de la página y del <body> (variables CSS) --------------------------
+# ---- 0) Tema: <html data-tema="..."> activa las variables CSS de tema.css -------------------
 clientside_callback(
     """function(tema) {
-        document.body.dataset.tema = tema;
+        document.documentElement.dataset.tema = tema;
         return "page tema-" + tema;
     }""",
     Output("pagina", "className"), Input("tema", "value"),
+)
+
+# ?tema=oscuro|claro en la URL (mismo parámetro que el dashboard en tiempo real)
+clientside_callback(
+    """function(search) {
+        const t = new URLSearchParams(search || "").get("tema");
+        return (t === "oscuro" || t === "claro") ? t : window.dash_clientside.no_update;
+    }""",
+    Output("tema", "value"), Input("url", "search"),
 )
 
 
@@ -923,9 +939,9 @@ def cambiar_herramienta(herramienta):
     Output("sunburst", "figure"), Output("respuestas", "children"), Output("sb-titulo", "children"),
     Output("sb-metrica", "style"),
     Input("filtros", "data"), Input("modo", "value"), Input("tema", "value"),
-    Input("sb-vista", "value"), Input("sb-metrica", "value"),
+    Input("sb-vista", "value"), Input("sb-metrica", "value"), Input("sb-reset", "n_clicks"),
 )
-def redibujar_sunburst(f, modo, tema, vista, metrica):
+def redibujar_sunburst(f, modo, tema, vista, metrica, _reset):
     m = mascaras(f, modo)
     titulo = SB_TITULOS[vista].format(modo=modo, metrica="viajes" if metrica == "n" else "importe (USD)")
     estilo = {"visibility": "visible" if vista == "p1" else "hidden"}

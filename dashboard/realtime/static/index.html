@@ -1,81 +1,107 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-tema="claro">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Viajes en tiempo real · Taxis amarillos NYC</title>
+<script>
+  // Aplica el tema guardado antes de pintar la página (evita un destello del tema claro).
+  try { const t = localStorage.getItem("tema"); if (t === "oscuro" || t === "claro") document.documentElement.dataset.tema = t; } catch (e) {}
+  try { const q = new URLSearchParams(location.search).get("tema"); if (q === "oscuro" || q === "claro") document.documentElement.dataset.tema = q; } catch (e) {}
+</script>
 <link rel="stylesheet" href="/static/vendor/maplibre-gl.css">
+<link rel="stylesheet" href="/static/tema.css">
 <link rel="stylesheet" href="/static/realtime.css">
 </head>
 <body>
 <div class="page">
-  <header>
+  <header class="cabecera">
     <div>
-      <h1>Viajes en tiempo real por zona de origen</h1>
+      <h1>Viajes de taxis amarillos de Nueva York · tiempo real</h1>
       <p>Cada pin es un viaje que Flink acaba de validar y publicar en Kafka
         (<code>nyc.taxi.trips.processed</code>). Productor → Kafka → Flink → Kafka → este dashboard.</p>
     </div>
-    <div class="estado" id="estado"><span class="punto"></span><span id="estado-txt">Conectando…</span></div>
+    <div class="cab-der">
+      <div class="estado" id="estado"><span class="punto"></span><span id="estado-txt">Conectando…</span></div>
+      <div class="tema"><span class="tema-lbl">Tema</span>
+        <div class="seg" id="tema">
+          <label><input type="radio" name="tema" value="claro">Claro</label>
+          <label><input type="radio" name="tema" value="oscuro">Oscuro</label>
+        </div>
+      </div>
+    </div>
   </header>
 
   <section class="kpis">
-    <div class="kpi"><div class="kpi-t">Viajes procesados</div><div class="kpi-v" id="k-total">0</div><div class="kpi-s" id="k-desde">desde que abrió el dashboard</div></div>
+    <div class="kpi"><div class="kpi-t">Viajes procesados</div><div class="kpi-v" id="k-total">0</div><div class="kpi-s" id="k-desde">desde la apertura del servicio</div></div>
     <div class="kpi"><div class="kpi-t">Ritmo actual</div><div class="kpi-v" id="k-min">0</div><div class="kpi-s">viajes en los últimos 60 s</div></div>
-    <div class="kpi"><div class="kpi-t">Importe acumulado</div><div class="kpi-v" id="k-imp">USD 0</div><div class="kpi-s" id="k-ticket">importe medio —</div></div>
+    <div class="kpi"><div class="kpi-t">Importe total</div><div class="kpi-v" id="k-imp">USD 0</div><div class="kpi-s" id="k-ticket">importe medio —</div></div>
     <div class="kpi"><div class="kpi-t">Zona con más viajes</div><div class="kpi-v kpi-v-sm" id="k-zona">—</div><div class="kpi-s" id="k-zonas">0 zonas con actividad</div></div>
     <div class="kpi"><div class="kpi-t">Latencia (mediana)</div><div class="kpi-v" id="k-lat">—</div><div class="kpi-s" id="k-latf">productor → pantalla</div></div>
   </section>
 
   <section class="grid">
     <div class="card mapa-card">
-      <div id="mapa"></div>
-      <div class="mapa-ctrl">
-        <button class="btn" id="b-pausa" title="Detiene la animación; los contadores siguen">Pausar pines</button>
-        <label><input type="checkbox" id="c-sombra" checked> Sombrear zonas por n.º de viajes</label>
-        <label><input type="checkbox" id="c-rastro" checked> Rastro de 2 min</label>
+      <div class="card-cab">
+        <h2>Mapa por zona de origen: viajes en tiempo real</h2>
+        <div class="sub">Un pin por viaje, color por distrito · clic en un pin para ver el detalle · el sombreado acumula los viajes por zona</div>
       </div>
-      <div class="leyenda" id="leyenda"></div>
-      <div class="omitidos" id="omitidos"></div>
+      <div class="card-graf">
+        <div id="mapa"></div>
+        <div class="mapa-ctrl">
+          <button class="btn btn-sm" id="b-pausa" title="Detiene la animación; los contadores siguen">Pausar pines</button>
+          <label><input type="checkbox" id="c-sombra" checked> Sombrear zonas</label>
+          <label><input type="checkbox" id="c-rastro" checked> Rastro de 2 min</label>
+        </div>
+        <div class="leyenda" id="leyenda"></div>
+        <div class="omitidos" id="omitidos"></div>
+      </div>
     </div>
 
     <aside class="lateral">
-      <div class="card panel">
-        <h2>Última ventana cerrada por Flink</h2>
-        <div class="sub" id="v-rango">Esperando el cierre de la primera ventana de 1 minuto…</div>
-        <div class="v-res" id="v-res"></div>
-        <ol class="top" id="v-top"></ol>
+      <div class="card">
+        <div class="card-cab">
+          <h2>Última ventana cerrada por Flink</h2>
+          <div class="sub" id="v-rango">Esperando el cierre de la primera ventana de 1 minuto…</div>
+        </div>
+        <div class="cuerpo">
+          <div class="v-res" id="v-res"></div>
+          <ol class="top" id="v-top"></ol>
+        </div>
       </div>
-      <div class="card panel feed-card">
-        <h2>Últimos viajes</h2>
-        <div class="sub">Hora de recogida histórica (replay de 2024) · origen → destino</div>
+      <div class="card">
+        <div class="card-cab">
+          <h2>Últimos viajes</h2>
+          <div class="sub">Hora de recogida histórica (replay de 2024) · origen → destino · clic para ubicarlo</div>
+        </div>
         <ul class="feed" id="feed"></ul>
       </div>
     </aside>
   </section>
 
   <section class="negocio">
-    <div class="card sb-card">
-      <div class="sb-cab">
+    <div class="card sb">
+      <div class="card-cab sb-cab">
         <h2>Preguntas de negocio</h2>
-        <div class="tabs">
-          <button class="tab activo" data-vista="p1">P1 · Distritos y zonas</button>
-          <button class="tab" data-vista="p2">P2 · Hora y día</button>
-          <button class="tab" data-vista="p7">P7 · Top 3 por distrito</button>
+        <div class="seg tabs">
+          <button class="activo" data-vista="p1">P1 · Distritos y zonas</button>
+          <button data-vista="p2">P2 · Hora y día</button>
+          <button data-vista="p7">P7 · Top 3 por distrito</button>
         </div>
-        <div class="sb-metrica" id="sb-metrica">
-          <label><input type="radio" name="sb-metrica" value="n" checked> Viajes</label>
-          <label><input type="radio" name="sb-metrica" value="imp"> Importe (USD)</label>
+        <div class="seg" id="sb-metrica">
+          <label><input type="radio" name="sb-metrica" value="n" checked>Viajes</label>
+          <label><input type="radio" name="sb-metrica" value="imp">Importe (USD)</label>
         </div>
         <button class="btn btn-sm" id="sb-reset" title="Volver al anillo completo">Ver todo</button>
       </div>
-      <div class="sub" id="sb-titulo"></div>
-      <div class="sb-cuerpo">
+      <div class="sub sb-titulo" id="sb-titulo"></div>
+      <div class="card-graf">
         <div id="sunburst"></div>
         <div class="sb-vacio" id="sb-vacio">Esperando los primeros viajes…</div>
       </div>
-      <div class="sub">Clic en un sector para ampliarlo y en el centro para volver. Se actualiza cada 2 s.</div>
+      <div class="sub pie">Clic en un sector para ampliarlo y en el centro para volver · se actualiza cada 2 s</div>
     </div>
-    <div class="card respuestas">
+    <div class="card resp">
       <h2>Respuestas rápidas</h2>
       <div class="sub" id="r-base">Esperando datos…</div>
       <div class="aviso" id="r-aviso"></div>
@@ -93,13 +119,15 @@
     en el centroide de su zona con un pequeño desplazamiento visual para que no se superpongan.
     Los contadores, el sunburst y las respuestas empiezan al abrir el servicio. P2 usa la hora de recogida
     histórica de cada viaje (2024), no la hora del replay. La ventana es de tiempo de procesamiento (1 min), igual que en
-    <code>flink/streaming.sql</code>. Mapa base © colaboradores de OpenStreetMap · Zonas: NYC TLC.
+    <code>flink/streaming.sql</code>. Paleta: Okabe-Ito (apta para daltonismo) en ambos temas.
+    Mapa base © colaboradores de OpenStreetMap · Zonas: NYC TLC.
   </footer>
 </div>
 
 <script src="/static/vendor/maplibre-gl.js"></script>
 <script src="/config.js"></script>
 <script src="/static/vendor/plotly.min.js"></script>
+<script src="/static/tema.js"></script>
 <script src="/static/negocio.js"></script>
 <script src="/static/realtime.js"></script>
 </body>

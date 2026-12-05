@@ -1,0 +1,122 @@
+/* =====================================================================================
+   tema.css · Sistema visual COMÚN de los dos dashboards (histórico y tiempo real).
+   Este archivo es idéntico en:
+     dashboard/assets/tema.css            (Dash lo carga automáticamente)
+     dashboard/realtime/static/tema.css   (index.html lo enlaza)
+   Si cambia uno, copie el otro. Los colores de datos (Okabe-Ito, Viridis) viven en el código
+   de cada dashboard con los mismos valores; aquí solo están los colores de la interfaz.
+   El tema se activa con  <html data-tema="claro|oscuro">.
+   ===================================================================================== */
+:root, :root[data-tema="claro"] {
+  --pagina: #f4f5f7; --tarjeta: #ffffff; --borde: #e5e7eb; --linea: #f1f2f4;
+  --texto: #1f2937; --texto-2: #374151; --sub: #6b7280;
+  --suave: #f3f4f6; --control-borde: #9ca3af; --acento: #111111; --acento-texto: #ffffff;
+  --chip-borde: #111111; --code: #eef0f3; --overlay: rgba(255, 255, 255, .94); --resaltado: #fff7d6;
+  --barra-fondo: #e5e7eb;
+  --alerta-bg: #fff4e5; --alerta-borde: #f5c98b; --alerta-texto: #7a4a00;
+  --ok-bg: #e8f6f0; --ok-borde: #9fd8c0; --ok-texto: #0b5a3c;
+  --neutro-bg: #f3f4f6; --neutro-borde: #e5e7eb; --neutro-texto: #374151;
+  color-scheme: light;
+}
+:root[data-tema="oscuro"] {
+  --pagina: #0d1117; --tarjeta: #161b22; --borde: #2a313c; --linea: #222a35;
+  --texto: #e6edf3; --texto-2: #c9d1d9; --sub: #9da7b3;
+  --suave: #1f2630; --control-borde: #4b5563; --acento: #e6edf3; --acento-texto: #0d1117;
+  --chip-borde: #e6edf3; --code: #222a35; --overlay: rgba(22, 27, 34, .94); --resaltado: #3a3220;
+  --barra-fondo: #2a313c;
+  --alerta-bg: #2b2112; --alerta-borde: #7a5a1e; --alerta-texto: #f5c98b;
+  --ok-bg: #0f2a20; --ok-borde: #1f6b4f; --ok-texto: #9fd8c0;
+  --neutro-bg: #1f2630; --neutro-borde: #2a313c; --neutro-texto: #c9d1d9;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--pagina); color: var(--texto);
+  font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; transition: background .2s, color .2s; }
+code { font-size: 12px; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+b, strong { font-weight: 650; }
+.page { max-width: 1680px; margin: 0 auto; padding: 18px 22px 30px; }
+
+/* ---- Cabecera: título + descripción a la izquierda; estado y tema a la derecha ---- */
+.cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 12px; }
+.cabecera h1 { margin: 0 0 4px; font-size: 24px; font-weight: 650; }
+.cabecera p { margin: 0; color: var(--sub); font-size: 14px; max-width: 980px; }
+.cab-der { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+.tema { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.tema-lbl { font-size: 12px; color: var(--sub); }
+
+/* ---- Indicadores ---- */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.kpi { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 14px; min-width: 0; }
+.kpi-t { font-size: 12px; color: var(--sub); }
+.kpi-v { font-size: 22px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi-v-sm { font-size: 17px; line-height: 27px; }
+.kpi-s { font-size: 11px; color: var(--sub); min-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- Botones ---- */
+.btn { background: var(--tarjeta); color: var(--texto); border: 1px solid var(--control-borde); border-radius: 6px;
+  padding: 6px 12px; font-size: 13px; cursor: pointer; font-family: inherit; }
+.btn:hover { background: var(--suave); }
+.btn.activo { background: var(--acento); color: var(--acento-texto); border-color: var(--acento); }
+.btn-sm { padding: 4px 9px; font-size: 12px; }
+
+/* ---- Botones segmentados: pestañas y opciones (Dash RadioItems o <label><input type=radio>) ---- */
+.seg { display: inline-flex; border: 1px solid var(--control-borde); border-radius: 7px; overflow: hidden; }
+.seg label, .seg button { display: flex !important; align-items: center; margin: 0 !important; padding: 6px 11px;
+  font-size: 13px; font-family: inherit; cursor: pointer; color: var(--texto); background: var(--tarjeta);
+  border: 0; border-right: 1px solid var(--control-borde); white-space: nowrap; }
+.seg label:last-child, .seg button:last-child { border-right: 0; }
+.seg label:hover, .seg button:hover { background: var(--suave); }
+.seg input[type=radio] { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; }
+.seg label:has(input:checked), .seg label.selected, .seg button.activo {
+  background: var(--acento) !important; color: var(--acento-texto) !important; }
+.seg label.selected *, .seg label:has(input:checked) * { color: var(--acento-texto) !important; }
+.seg label:focus-within:not(.selected):not(:has(input:checked)) { color: var(--texto) !important; } /* Dash 4: foco morado */
+.seg label:has(input:focus-visible), .seg button:focus-visible { outline: 2px solid #56B4E9; outline-offset: -2px; }
+
+/* ---- Tarjetas: encabezado (h2 + subtítulo) y cuerpo ---- */
+.card { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px; overflow: hidden;
+  display: flex; flex-direction: column; min-height: 0; }
+.card-cab { padding: 10px 14px 6px; }
+.card h2 { margin: 0 0 2px; font-size: 15px; font-weight: 650; }
+.sub { font-size: 12px; color: var(--sub); }
+.card-graf { flex: 1; min-height: 0; position: relative; }
+.pie { padding: 4px 14px 8px; }
+.cuerpo { padding: 0 14px 12px; }
+.chip { background: var(--tarjeta); border: 1px solid var(--chip-borde); border-radius: 999px; padding: 3px 10px; }
+.muted { color: var(--sub); }
+
+/* ---- Respuestas rápidas (P1, P2, P7) y avisos ---- */
+.resp { padding: 12px 14px; font-size: 13px; line-height: 1.45; overflow-y: auto; }
+.resp h3 { font-size: 13px; font-weight: 650; margin: 12px 0 4px; }
+.resp ul { margin: 0; padding-left: 0; list-style: none; }
+.resp li { margin: 3px 0; }
+.resp li i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.resp .p7 li { padding: 3px 0; border-bottom: 1px solid var(--borde); }
+.resp .top3 { font-size: 12.5px; padding-left: 15px; display: inline-block; color: var(--texto-2); }
+.aviso { font-size: 12px; border-radius: 6px; padding: 6px 9px; margin: 6px 0 2px; display: none; }
+.aviso.alerta, .aviso.ok, .aviso.neutro { display: block; }
+.aviso.alerta { background: var(--alerta-bg); border: 1px solid var(--alerta-borde); color: var(--alerta-texto); }
+.aviso.ok { background: var(--ok-bg); border: 1px solid var(--ok-borde); color: var(--ok-texto); }
+.aviso.neutro { background: var(--neutro-bg); border: 1px solid var(--neutro-borde); color: var(--neutro-texto); }
+
+footer { margin-top: 14px; font-size: 12px; color: var(--sub); line-height: 1.5; }
+
+/* ---- Mapas (MapLibre, también el que usa Plotly) y barra de Plotly en el tema oscuro ---- */
+.maplibregl-popup-content { font-family: inherit; font-size: 12.5px; padding: 9px 11px; line-height: 1.5;
+  background: var(--tarjeta) !important; color: var(--texto); box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+.maplibregl-popup-tip { border-top-color: var(--tarjeta) !important; border-bottom-color: var(--tarjeta) !important; }
+:root[data-tema="oscuro"] .maplibregl-ctrl-attrib { background: rgba(22, 27, 34, .8) !important; }
+:root[data-tema="oscuro"] .maplibregl-ctrl-attrib, :root[data-tema="oscuro"] .maplibregl-ctrl-attrib a { color: var(--sub) !important; }
+:root[data-tema="oscuro"] .maplibregl-ctrl-group { background: var(--tarjeta); }
+:root[data-tema="oscuro"] .maplibregl-ctrl-group button + button { border-top-color: var(--borde); }
+:root[data-tema="oscuro"] .maplibregl-ctrl-icon { filter: invert(1) brightness(1.6); }
+:root[data-tema="oscuro"] .maplibregl-ctrl-attrib-button { filter: invert(1); }
+:root[data-tema="oscuro"] .modebar-btn path { fill: var(--sub) !important; }
+:root[data-tema="oscuro"] .modebar-btn.active path, :root[data-tema="oscuro"] .modebar-btn:hover path { fill: var(--texto) !important; }
+
+@media (max-width: 1100px) {
+  .cabecera { flex-direction: column; }
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+}

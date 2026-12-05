@@ -25,10 +25,11 @@ window.Negocio = (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const $ = id => document.getElementById(id);
 
-  function aclarar(hex, t) {          // mezcla con blanco: t = 0 (igual) … 1 (blanco)
-    const n = parseInt(hex.slice(1), 16);
-    const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v + (255 - v) * t));
-    return `rgb(${c.join(",")})`;
+  // Mezcla con el fondo del tema: t = 0 (igual) … 1 (color de fondo). Igual que mezclar() en app.py.
+  function aclarar(hex, t) {
+    const a = parseInt(hex.slice(1), 16), b = parseInt(Tema.colores().mezcla.slice(1), 16);
+    const ca = [a >> 16, (a >> 8) & 255, a & 255], cb = [b >> 16, (b >> 8) & 255, b & 255];
+    return `rgb(${ca.map((v, i) => Math.round(v + (cb[i] - v) * t)).join(",")})`;
   }
 
   let vista = "p1";
@@ -67,7 +68,7 @@ window.Negocio = (() => {
       }
     }
     return {
-      ids, labels, parents, values, customdata: custom, marker: { colors, line: { color: "#fff", width: 1 } },
+      ids, labels, parents, values, customdata: custom, marker: { colors, line: { color: Tema.colores().fondo, width: 1 } },
       texttemplate: "%{label}<br>%{percentRoot:.1%}",
       hovertemplate: "<b>%{label}</b><br>%{customdata[0]:,.0f} viajes · USD %{customdata[1]:,.0f}<br>" +
         `%{percentRoot:.1%} del total de ${metrica === "n" ? "viajes" : "importe"}<br>%{percentParent:.1%} de %{parent}<extra></extra>`,
@@ -96,11 +97,11 @@ window.Negocio = (() => {
         vd += vf;
       }
       if (!vd) return;
-      ids.push(did); labels.push(dia); parents.push(""); values.push(vd); colors.push("#475569");
+      ids.push(did); labels.push(dia); parents.push(""); values.push(vd); colors.push(Tema.colores().dia);
       for (const [i, l, p, v, c] of hijos) { ids.push(i); labels.push(l); parents.push(p); values.push(v); colors.push(c); }
     });
     return {
-      ids, labels, parents, values, marker: { colors, line: { color: "#fff", width: 1 } },
+      ids, labels, parents, values, marker: { colors, line: { color: Tema.colores().fondo, width: 1 } },
       texttemplate: "%{label}<br>%{percentRoot:.1%}",
       hovertemplate: "<b>%{label}</b> · %{parent}<br>%{value:,.0f} viajes<br>%{percentRoot:.1%} del total<br>" +
         "%{percentParent:.1%} de %{parent}<extra></extra>",
@@ -124,7 +125,7 @@ window.Negocio = (() => {
       });
     }
     return {
-      ids, labels, parents, values, customdata: custom, marker: { colors, line: { color: "#fff", width: 1 } },
+      ids, labels, parents, values, customdata: custom, marker: { colors, line: { color: Tema.colores().fondo, width: 1 } },
       texttemplate: "%{label}<br>%{customdata[0]:,.0f} viajes",
       hovertemplate: "<b>%{label}</b><br>%{customdata[0]:,.0f} viajes (%{customdata[1]})<br>" +
         "%{customdata[2]:.1%} del distrito<extra></extra>",
@@ -152,11 +153,13 @@ window.Negocio = (() => {
       leaf: { opacity: 1 },
     });
     $("sb-titulo").textContent = TITULOS[vista] + (vista === "p1" ? ` · ${metrica === "n" ? "viajes" : "importe (USD)"}` : "");
+    const C = Tema.colores();
     Plotly.react(el, [t], {
-      margin: { l: 4, r: 4, t: 4, b: 4 }, separators: ",.", paper_bgcolor: "rgba(0,0,0,0)",
-      font: { family: "Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif", color: "#1f2937" },
+      margin: { l: 4, r: 4, t: 4, b: 4 }, separators: ",.", paper_bgcolor: C.fondo,
+      font: { family: "Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif", color: C.texto },
       uniformtext: { minsize: 9, mode: "hide" },
-      uirevision: vista + metrica, hoverlabel: { bgcolor: "#fff", bordercolor: "#d1d5db", font: { size: 12 } },
+      uirevision: vista + metrica,
+      hoverlabel: { bgcolor: C.hover, bordercolor: C.hoverBorde, font: { size: 12, color: C.texto } },
     }, { displayModeBar: false, responsive: true, locale: "es" });
     if (!el._clicEnlazado) {
       // Recordar el nivel ampliado para que la actualización periódica no deshaga el zoom.
@@ -250,6 +253,7 @@ window.Negocio = (() => {
     $("sb-reset").onclick = () => { nivel[vista] = ""; dibujar(); };
   }
   enlazar();
+  Tema.alCambiar(() => dibujar());
 
   return {
     actualizar(agg) {

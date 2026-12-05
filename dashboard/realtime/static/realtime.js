@@ -13,6 +13,7 @@
   const PINES_MAX = 120;        // pines simultáneos (los más antiguos salen antes)
   const RASTRO_S = 120;         // segundos que dura el punto de rastro
   const FEED_MAX = 14;
+  const FEED_CADA_MS = 1000;    // la lista muestra como máximo un viaje nuevo por segundo (legible)
 
   const nf = new Intl.NumberFormat("es-ES");
   const nf2 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -31,16 +32,16 @@
   // ---------------------------------------------------------------- mapa
   // Mapa base raster sin API key (por defecto OpenStreetMap); se configura con BASEMAP en app.py.
   const MB = window.MAPA_BASE || { tiles: [], attribution: "" };
+  const C0 = Tema.colores();
   const estilo = {
     version: 8,
     sources: {},
-    layers: [{ id: "fondo", type: "background", paint: { "background-color": "#eef1f4" } }],
+    layers: [{ id: "fondo", type: "background", paint: { "background-color": C0.pagina } }],
   };
   if (MB.tiles && MB.tiles.length) {
     estilo.sources.base = { type: "raster", tileSize: 256, tiles: MB.tiles, maxzoom: MB.maxzoom || 19, attribution: MB.attribution };
-    // Desaturado y aclarado para que los pines de colores destaquen sobre el mapa.
-    estilo.layers.push({ id: "base", type: "raster", source: "base",
-      paint: { "raster-saturation": -0.85, "raster-brightness-min": 0.18, "raster-contrast": -0.1, "raster-opacity": 0.95 } });
+    // Teselas desaturadas (tema claro) u oscurecidas (tema oscuro) para que los pines destaquen.
+    estilo.layers.push({ id: "base", type: "raster", source: "base", paint: { ...C0.raster, "raster-opacity": 0.95 } });
   }
   const map = new maplibregl.Map({
     container: "mapa",
@@ -57,14 +58,14 @@
     map.addLayer({
       id: "zonas-relleno", type: "fill", source: "zonas",
       paint: {
-        "fill-color": "#1e3a5f",
-        "fill-opacity": ["interpolate", ["linear"], ["coalesce", ["feature-state", "r"], 0], 0, 0, 1, 0.5],
+        "fill-color": C0.sombraZona,
+        "fill-opacity": ["interpolate", ["linear"], ["coalesce", ["feature-state", "r"], 0], 0, 0, 1, C0.sombraMax],
       },
     });
     map.addLayer({
       id: "zonas-borde", type: "line", source: "zonas",
       paint: {
-        "line-color": ["case", ["boolean", ["feature-state", "flash"], false], "#111111", "#64748b"],
+        "line-color": ["case", ["boolean", ["feature-state", "flash"], false], C0.sel, C0.bordeZona],
         "line-width": ["case", ["boolean", ["feature-state", "flash"], false], 2.2, 0.4],
         "line-opacity": ["case", ["boolean", ["feature-state", "flash"], false], 1, 0.55],
       },
@@ -76,7 +77,7 @@
         "circle-color": ["get", "c"],
         "circle-radius": ["interpolate", ["linear"], ["get", "a"], 0, 4.5, 1, 2],
         "circle-opacity": ["interpolate", ["linear"], ["get", "a"], 0, 0.85, 1, 0.08],
-        "circle-stroke-color": "#ffffff", "circle-stroke-width": 0.6,
+        "circle-stroke-color": C0.contornoPunto, "circle-stroke-width": 0.6,
       },
     });
 
@@ -95,6 +96,19 @@
     mapaListo = true;
     pintarZonas();
     colaInicial.splice(0).forEach(fn => fn());
+  });
+
+  // Cambio de tema: se actualizan las propiedades de pintura sin recrear el mapa.
+  Tema.alCambiar((_t, C) => {
+    if (!map.isStyleLoaded() && !mapaListo) return;
+    map.setPaintProperty("fondo", "background-color", C.pagina);
+    if (map.getLayer("base")) for (const [k, v] of Object.entries(C.raster)) map.setPaintProperty("base", k, v);
+    if (!mapaListo) return;
+    map.setPaintProperty("zonas-relleno", "fill-color", C.sombraZona);
+    map.setPaintProperty("zonas-relleno", "fill-opacity",
+      ["interpolate", ["linear"], ["coalesce", ["feature-state", "r"], 0], 0, 0, 1, C.sombraMax]);
+    map.setPaintProperty("zonas-borde", "line-color", ["case", ["boolean", ["feature-state", "flash"], false], C.sel, C.bordeZona]);
+    map.setPaintProperty("rastro", "circle-stroke-color", C.contornoPunto);
   });
 
   function pintarZonas() {
@@ -212,6 +226,14 @@
       <span class="barra"><span style="width:${(100 * t.viajes / max).toFixed(1)}%;background:${colorDe(t.distrito)}"></span></span></li>`).join("");
   }
 
+  let ultimoFeed = 0;
+  function agregarFeedLegible(v) {
+    const ahora = performance.now();
+    if (ahora - ultimoFeed < FEED_CADA_MS) return;
+    ultimoFeed = ahora;
+    agregarFeed(v);
+  }
+
   function agregarFeed(v) {
     const li = document.createElement("li");
     li.innerHTML = `<i style="background:${colorDe(v.distrito)}"></i>
@@ -258,7 +280,7 @@
       if (pausado) return;
       // Reparte los pines del lote a lo largo de los 250 ms para que el flujo se vea continuo.
       const paso = 250 / l.viajes.length;
-      l.viajes.forEach((v, i) => setTimeout(() => { soltarPin(v); agregarFeed(v); }, i * paso));
+      l.viajes.forEach((v, i) => setTimeout(() => { soltarPin(v); agregarFeedLegible(v); }, i * paso));
     };
     mapaListo ? aplicar() : colaInicial.push(aplicar);
   }
