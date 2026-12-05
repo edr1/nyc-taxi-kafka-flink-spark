@@ -1,40 +1,110 @@
+/* Dashboard histórico · mismo sistema visual que dashboard/realtime (tarjetas, títulos h2 + subtítulo,
+   indicadores) con tema claro y oscuro mediante variables CSS. */
+:root, body[data-tema="claro"] {
+  --pagina: #f4f5f7; --tarjeta: #ffffff; --borde: #e5e7eb; --texto: #1f2937; --sub: #6b7280;
+  --suave: #f3f4f6; --control-borde: #9ca3af; --acento: #111111; --acento-texto: #ffffff;
+  --chip-borde: #111111; --aviso: #fff4e5;
+}
+body[data-tema="oscuro"] {
+  --pagina: #0d1117; --tarjeta: #161b22; --borde: #2a313c; --texto: #e6edf3; --sub: #9da7b3;
+  --suave: #1f2630; --control-borde: #4b5563; --acento: #e6edf3; --acento-texto: #0d1117;
+  --chip-borde: #e6edf3; --aviso: #2b2112;
+  color-scheme: dark;
+}
+
 * { box-sizing: border-box; }
-body { margin: 0; background: #f4f5f7; color: #1f2937;
-  font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+body { margin: 0; background: var(--pagina); color: var(--texto);
+  font-family: Inter, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; transition: background .2s, color .2s; }
 .page { max-width: 1680px; margin: 0 auto; padding: 18px 22px 30px; }
-header h1 { margin: 0 0 4px; font-size: 24px; font-weight: 650; }
-header p { margin: 0 0 14px; color: #4b5563; font-size: 14px; }
 
+.cabecera { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.cabecera h1 { margin: 0 0 4px; font-size: 24px; font-weight: 650; }
+.cabecera p { margin: 0 0 14px; color: var(--sub); font-size: 14px; }
+.tema { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.tema-lbl { font-size: 12px; color: var(--sub); }
+
+/* Indicadores (igual que realtime) */
 .kpis { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-bottom: 12px; }
-.kpi { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 14px; min-width: 0; }
-.kpi-t { font-size: 12px; color: #6b7280; }
-.kpi-v { font-size: 22px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
-.kpi-s { font-size: 11px; color: #6b7280; min-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 14px; min-width: 0; }
+.kpi-t { font-size: 12px; color: var(--sub); }
+.kpi-v { font-size: 22px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi-s { font-size: 11px; color: var(--sub); min-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.controles { display: flex; gap: 26px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 8px; }
-.ctrl label { display: block; font-size: 12px; color: #6b7280; margin-bottom: 4px; }
-.ctrl input[type=radio] { margin-left: 10px; }
-.btn { background: #fff; border: 1px solid #9ca3af; border-radius: 6px; padding: 8px 14px;
-  font-size: 13px; cursor: pointer; }
-.btn:hover { background: #f3f4f6; }
+/* Controles */
+.controles { display: flex; gap: 22px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 8px; }
+.ctrl > label { display: block; font-size: 12px; color: var(--sub); margin-bottom: 4px; }
+.btn { background: var(--tarjeta); color: var(--texto); border: 1px solid var(--control-borde); border-radius: 6px;
+  padding: 7px 14px; font-size: 13px; cursor: pointer; }
+.btn:hover { background: var(--suave); }
+
+/* Botones segmentados (RadioItems): mismo estilo que las pestañas del realtime */
+.seg { display: inline-flex; border: 1px solid var(--control-borde); border-radius: 7px; overflow: hidden; }
+.seg label { display: flex !important; align-items: center; margin: 0 !important; padding: 6px 11px; font-size: 13px;
+  cursor: pointer; color: var(--texto); background: var(--tarjeta); border-right: 1px solid var(--control-borde);
+  white-space: nowrap; }
+.seg label:last-child { border-right: 0; }
+.seg label:hover { background: var(--suave); }
+.seg input[type=radio] { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; }
+.seg label:has(input:checked), .seg label.selected { background: var(--acento) !important; color: var(--acento-texto) !important; }
+.seg label.selected *, .seg label:has(input:checked) * { color: var(--acento-texto) !important; }
+/* Dash 4 tiñe de morado la opción con foco: se usa el color del tema */
+.seg label:focus-within:not(.selected) { color: var(--texto) !important; }
+.seg input:focus-visible + * , .seg label:has(input:focus-visible) { outline: 2px solid #56B4E9; outline-offset: -2px; }
+
+/* Desplegable de Dash en ambos temas */
+.ctrl .dash-dropdown, .ctrl .Select-control, .ctrl .dash-dropdown-trigger {
+  background: var(--tarjeta) !important; color: var(--texto) !important; border-color: var(--control-borde) !important; }
+.ctrl .dash-dropdown *, .ctrl .Select-value-label, .ctrl .Select-placeholder { color: var(--texto) !important; }
+.dash-dropdown-content, .Select-menu-outer, .dash-dropdown-options {
+  background: var(--tarjeta) !important; color: var(--texto) !important; border-color: var(--borde) !important; }
+.dash-dropdown-option, .VirtualizedSelectOption { color: var(--texto) !important; background: var(--tarjeta) !important; }
+.dash-dropdown-option:hover, .dash-dropdown-option[aria-selected="true"], .VirtualizedSelectFocusedOption {
+  background: var(--suave) !important; }
 
 .filtros { min-height: 30px; font-size: 13px; margin-bottom: 10px; display: flex; flex-wrap: wrap;
   gap: 6px; align-items: center; }
-.chip { background: #fff; border: 1px solid #111; border-radius: 999px; padding: 3px 10px; }
-.muted { color: #6b7280; }
+.chip { background: var(--tarjeta); border: 1px solid var(--chip-borde); border-radius: 999px; padding: 3px 10px; }
+.muted { color: var(--sub); }
 
+/* Tarjetas con encabezado (h2 + subtítulo) como en realtime */
 .grid { display: grid; gap: 12px;
   grid-template-columns: 1.15fr 1fr;
-  grid-template-rows: 340px 280px 380px;
-  grid-template-areas: "mapa calor" "mapa pago" "disp prop"; }
-.card { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; }
+  grid-template-rows: 360px 300px 400px 600px;
+  grid-template-areas: "mapa calor" "mapa pago" "disp prop" "sb resp"; }
+.card { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 8px; overflow: hidden;
+  display: flex; flex-direction: column; min-height: 0; }
+.card-cab { padding: 10px 14px 0; }
+.card-cab h2, .resp h2 { margin: 0 0 2px; font-size: 15px; font-weight: 650; }
+.sub { font-size: 12px; color: var(--sub); }
+.card-graf { flex: 1; min-height: 0; }
+.pie { padding: 0 14px 8px; }
 .mapa { grid-area: mapa; } .calor { grid-area: calor; } .pago { grid-area: pago; }
-.disp { grid-area: disp; } .prop { grid-area: prop; }
+.disp { grid-area: disp; } .prop { grid-area: prop; } .sb { grid-area: sb; } .resp { grid-area: resp; }
 
-footer { margin-top: 14px; font-size: 12px; color: #6b7280; line-height: 1.5; }
+/* Sunburst y respuestas rápidas (mismo formato que realtime) */
+.sb-cab { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-bottom: 4px; }
+.sb-cab h2 { margin: 0; }
+.sb-titulo { padding: 0 14px; }
+.resp { padding: 12px 14px; font-size: 13px; line-height: 1.45; overflow-y: auto; }
+.resp h3 { font-size: 13px; font-weight: 650; margin: 12px 0 4px; }
+.resp ul { margin: 0; padding-left: 0; list-style: none; }
+.resp li { margin: 3px 0; }
+.resp li i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.resp .p7 li { padding: 3px 0; border-bottom: 1px solid var(--borde); }
+.resp .top3 { font-size: 12.5px; padding-left: 15px; display: inline-block; }
+
+footer { margin-top: 14px; font-size: 12px; color: var(--sub); line-height: 1.5; }
+
+/* Barra de herramientas de Plotly legible en el tema oscuro */
+body[data-tema="oscuro"] .modebar-btn path { fill: var(--sub) !important; }
+body[data-tema="oscuro"] .modebar-btn.active path, body[data-tema="oscuro"] .modebar-btn:hover path { fill: var(--texto) !important; }
+body[data-tema="oscuro"] .maplibregl-ctrl-attrib { background: rgba(22,27,34,.8) !important; }
+body[data-tema="oscuro"] .maplibregl-ctrl-attrib a, body[data-tema="oscuro"] .maplibregl-ctrl-attrib { color: var(--sub) !important; }
 
 @media (max-width: 1100px) {
   .kpis { grid-template-columns: repeat(4, 1fr); }
-  .grid { grid-template-columns: 1fr; grid-template-rows: 560px 320px 280px 380px 380px;
-    grid-template-areas: "mapa" "calor" "pago" "disp" "prop"; }
+  .cabecera { flex-direction: column; }
+  .grid { grid-template-columns: 1fr; grid-template-rows: 580px 340px 300px 400px 400px 560px auto;
+    grid-template-areas: "mapa" "calor" "pago" "disp" "prop" "sb" "resp"; }
 }

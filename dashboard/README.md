@@ -37,8 +37,9 @@ docker compose up -d --build dashboard-static   # abrir http://<ip-del-servidor>
 El contenedor monta `../data` (Parquet y tabla de zonas del proyecto) y `dashboard/data` (caché).
 Si falta `data/viajes_<MES_TLC>.parquet`, ejecuta `prepare_data.py` antes de arrancar; la primera vez
 descarga el shapefile de zonas de la TLC, por lo que el servidor necesita salida a internet.
-El mapa usa `MAP_STYLE=open-street-map`, que no requiere API key. En local el valor por defecto
-sigue siendo `carto-positron`.
+El mapa base es OpenStreetMap (`MAP_STYLE=open-street-map`, valor por defecto también en local).
+No requiere API key y se aclara u oscurece según el tema. `MAP_STYLE=carto-positron` sigue
+disponible: en el tema oscuro usa `carto-darkmatter`.
 
 `requirements.txt` usa rangos de versiones, no versiones fijas. Está probado con Python 3.8
 (dash 4.3.0, plotly 7.1, pandas 2.0.3, geopandas 0.13.2), Python 3.11 y Python 3.14. Si el
@@ -89,20 +90,22 @@ El shapefile `taxi_zones.zip` se descarga de la misma página
 suma de `total_amount`, con su % del importe del mes)**, tarifa media, propina media con tarjeta,
 distancia, duración y velocidad medias.
 
-Las cinco vistas aplican **filtrado cruzado**: cada una se dibuja con los filtros de todas las
-demás y resalta su propia selección (contorno negro). Los indicadores superiores y la línea
+Las seis vistas aplican **filtrado cruzado**: cada una se dibuja con los filtros de todas las
+demás y resalta su propia selección (contorno negro en el tema claro, blanco en el oscuro). Los indicadores superiores y la línea
 "Filtros activos" resumen el estado; **Limpiar filtros** lo reinicia.
 
 | # | Vista | Interacción | Qué filtra en las demás |
 |---|---|---|---|
-| 1 | **Mapa coroplético por zona** (origen o destino; color: viajes, propina %, velocidad, tarifa o duración) | **Clic** en una zona (alterna, admite varias) y **rectángulo / lazo** de la barra del mapa | viajes con origen (o destino) en las zonas elegidas |
+| 1 | **Mapa coroplético por zona** (origen o destino; color: viajes, propina %, velocidad, tarifa o duración) | Control **Selección en el mapa**: *Clic / mover* (clic alterna una zona), **Rectángulo** o *Lazo* (eligen todas las zonas cuyo centro queda dentro) | viajes con origen (o destino) en las zonas elegidas |
 | 2 | **Mapa de calor hora × día** (viajes) | **Clic** en una celda (otro clic la quita) | viajes de ese día y franja horaria |
 | 3 | **Barras por tipo de pago** (viajes y %) | **Clic** en una barra (alterna) | viajes con ese tipo de pago |
 | 4 | **Dispersión distancia vs. duración** (muestra aleatoria de hasta 4.000 viajes del filtro actual) | **Rectángulo o lazo** | el filtro se aplica sobre **todos** los viajes, no solo la muestra (polígono del lazo con `shapely`) |
 | 5 | **Histograma de propina (%)** apilado por tipo de pago | **Rectángulo horizontal** (rango, ajustado a clases de 2 puntos) | viajes en ese rango de propina |
+| 6 | **Sunburst de preguntas de negocio** + **Respuestas rápidas** (mismas vistas que el dashboard en tiempo real) | Pestañas **P1** (distrito → 10 zonas principales, en viajes o importe), **P2** (día → franja → hora) y **P7** (distrito → top 3 zonas, cada distrito con el mismo ángulo). Clic en un sector para ampliarlo | Solo muestra: refleja **todos** los filtros activos y respeta Origen/Destino |
 
 El menú "Color del mapa" y el selector Origen/Destino solo cambian lo que muestra el mapa; no
-se cuentan como vínculo entre vistas. Doble clic en la dispersión o el histograma borra su
+se cuentan como vínculo entre vistas. Una selección por rectángulo o lazo en el mapa se quita con
+**Limpiar filtros** o con clic en cada zona. Doble clic en la dispersión o el histograma borra su
 selección.
 
 Ejemplos para explorar:
@@ -120,8 +123,15 @@ Ejemplos para explorar:
   El mapa de viajes usa **escala logarítmica**, porque los aeropuertos y Midtown concentran
   órdenes de magnitud más viajes que el resto.
 - **Selección:** contorno negro, para no competir con los colores de los datos.
-- Títulos, ejes, leyendas, tooltips y barra de herramientas en español, con unidades
-  (km, min, km/h, USD, %, n.º de viajes) y formato numérico español (1.234,5).
+- **Tema claro / oscuro** (control arriba a la derecha; se recuerda en el navegador). Los colores
+  de datos son los mismos en ambos temas. En el oscuro, Okabe-Ito tiene contraste ≥ 3,3:1 con el
+  fondo, y Viridis omite su 12 % más oscuro para que los valores bajos no se confundan con el fondo.
+- **Distritos** (sunburst y respuestas): Manhattan `#0072B2`, Queens `#D55E00`, Brooklyn `#009E73`,
+  Bronx `#CC79A7`, Staten Island `#E69F00`, Newark `#56B4E9`. Son los mismos que en el dashboard en tiempo real.
+- **Rótulos homologados con el dashboard en tiempo real:** cada tarjeta tiene un título (h2) y un
+  subtítulo con la instrucción de uso, fuera del gráfico. Importes como `USD 1.234`, porcentajes
+  `12,3 %`, horas `18–19 h`, "recogida / origen / destino" y tooltips con el nombre en negrita
+  seguido de `n viajes · % del total`. Formato numérico español (1.234,5) también en los ejes.
 
 ## Relación con la clase (Semana 4: quadtrees, bundling, cubos)
 
