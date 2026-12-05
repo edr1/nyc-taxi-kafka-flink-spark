@@ -97,4 +97,4 @@ services:
     volumes:
       - ./data:/app/data:ro                    # Parquet y taxi_zone_lookup.csv del proyecto
       - ./dashboard/data:/app/dashboard/data   # caché de datos preparados
-    ports: ["8050:8050"]
+    ports: ["8061:8050"]
