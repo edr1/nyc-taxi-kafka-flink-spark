@@ -1,11 +1,13 @@
-# Rangos probados: Python 3.11 con dash 4.3.0 / plotly 5.24 / pandas 2.2,
-# y Python 3.14 con dash 4.5 / plotly 7.2 / pandas 3.1.
+# Rangos probados con:
+#   Python 3.8  · dash 4.3.0, plotly 7.1, pandas 2.0.3, numpy 1.24, geopandas 0.13.2, pyproj 3.5
+#   Python 3.11 · dash 4.3.0, plotly 5.24, pandas 2.2
+#   Python 3.14 · dash 4.5, plotly 7.2, pandas 3.1, geopandas 1.2
 dash>=2.17,<5
 plotly>=5.24,<8
-pandas>=2.0,<4
-numpy>=1.24
-pyarrow>=14
-geopandas>=0.14
-pyogrio>=0.7
-pyproj>=3.6
+pandas>=1.5,<4
+numpy>=1.23
+pyarrow>=12
+geopandas>=0.12
+pyogrio>=0.6
+pyproj>=3.4
 shapely>=2.0

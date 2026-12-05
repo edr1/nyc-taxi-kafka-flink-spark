@@ -80,9 +80,13 @@ def cargar_zonas() -> tuple[pd.DataFrame, gpd.GeoDataFrame]:
     lookup["zona"] = lookup["zona"].fillna("Desconocida")
 
     shp_zip = obtener(RAW / "taxi_zones.zip", URL_SHAPE)
+    # Se descomprime y se lee con pyogrio de forma explícita: en Python 3.8 geopandas 0.13
+    # usa fiona por defecto, y las versiones nuevas de fiona no son compatibles con él.
+    destino = RAW / "taxi_zones"
     with zipfile.ZipFile(shp_zip) as z:
         shp = next(n for n in z.namelist() if n.endswith(".shp"))
-    gdf = gpd.read_file(f"zip://{shp_zip.as_posix()}!{shp}")
+        z.extractall(destino)
+    gdf = gpd.read_file(destino / shp, engine="pyogrio")
     # El shapefile tiene LocationID repetidos en unas pocas zonas (polígonos sueltos): disolver.
     gdf = gdf[["LocationID", "geometry"]].dissolve(by="LocationID", as_index=False)
     # Centroides en la proyección original (en pies), luego todo a WGS84.
@@ -172,7 +176,9 @@ def main() -> None:
 
     DATA.mkdir(parents=True, exist_ok=True)
     lookup, gdf = cargar_zonas()
-    gdf[["LocationID", "distrito", "zona", "geometry"]].to_file(DATA / "zonas.geojson", driver="GeoJSON", COORDINATE_PRECISION=5)
+    gdf[["LocationID", "distrito", "zona", "geometry"]].to_file(
+        DATA / "zonas.geojson", driver="GeoJSON", engine="pyogrio", COORDINATE_PRECISION=5
+    )
     gdf[["LocationID", "distrito", "zona", "lon", "lat"]].to_csv(DATA / "zonas.csv", index=False)
     print(f"Zonas en el shapefile: {len(gdf)}")
 

@@ -18,7 +18,7 @@ python -m venv .venv
 .venv\Scripts\python app.py                   # abrir http://127.0.0.1:8050
 ```
 
-En Linux (Python ≥ 3.10):
+En Linux (Python ≥ 3.8):
 
 ```bash
 cd dashboard
@@ -28,8 +28,10 @@ python prepare_data.py
 HOST=0.0.0.0 PORT=8050 python app.py          # 0.0.0.0 para abrirlo desde otra máquina: http://<ip-del-servidor>:8050
 ```
 
-`requirements.txt` usa rangos de versiones, no versiones fijas. Está probado con Python 3.11
-(dash 4.3.0, plotly 5.24, pandas 2.2) y con Python 3.14 (dash 4.5, plotly 7.2, pandas 3.1).
+`requirements.txt` usa rangos de versiones, no versiones fijas. Está probado con Python 3.8
+(dash 4.3.0, plotly 7.1, pandas 2.0.3, geopandas 0.13.2), Python 3.11 y Python 3.14. Si el
+servidor tiene un Python más nuevo (`python3.11 --version`), conviene crear el venv con él:
+recibe versiones más recientes y con soporte de seguridad, porque Python 3.8 ya no tiene soporte.
 
 `prepare_data.py` reutiliza `../data/historical/yellow_tripdata_2024-01.parquet` y
 `../data/reference/taxi_zone_lookup.csv` si existen; si no, los descarga de la página de la TLC.
