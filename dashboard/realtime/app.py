@@ -72,6 +72,7 @@ RECENT_MAX = 400          # viajes recientes que recibe un navegador al conectar
 BATCH_EVERY_S = 0.25      # frecuencia de envío al navegador
 BATCH_MAX = 200           # máximo de viajes por lote (el resto solo suma a los contadores)
 WINDOWS_KEPT = 10         # ventanas Flink recordadas
+AGG_EVERY_S = 2.0         # frecuencia de envío de los agregados del sunburst (P1, P2, P7)
 
 # --------------------------------------------------------------------------------------
 # Zonas: centroide (lon/lat), distrito y nombre. Generado por ../prepare_data.py a partir
@@ -119,6 +120,13 @@ class Estado:
         self.latencias: deque[float] = deque(maxlen=500)  # productor -> dashboard, ms
         self.lat_flink: deque[float] = deque(maxlen=500)  # productor -> salida de Flink, ms
         self.ventanas: dict[str, dict] = {}               # window_end -> {zona: [viajes, importe]}
+        # Agregados para las preguntas de negocio (desde la apertura del servicio)
+        self.imp_zona: Counter[int] = Counter()           # P1: importe por zona
+        self.dia_hora: Counter[tuple[int, int]] = Counter()  # P2: (día 0=lunes, hora) de la recogida histórica
+        self.muestreo: Counter[str] = Counter()           # balanced / random / sequential / desconocido
+        self.alpha = None
+        self.agg_version = 0
+        self.agg_enviado = (-1, 0.0)                      # (versión, instante) del último envío
         self.pendientes: list[dict] = []
         self.descartados_lote = 0
         self.ventanas_nuevas: list[dict] = []
@@ -140,6 +148,7 @@ class Estado:
         lat_total = (ahora - ing).total_seconds() * 1000 if ing else None
         lat_flink = (proc - ing).total_seconds() * 1000 if (ing and proc) else None
         importe = float(ev.get("total_amount") or 0.0)
+        recogida = _parse_ts(ev.get("pickup_datetime"))   # hora local de NYC escrita sin zona
         viaje = {
             "id": eid,
             "zid": zid, "zona": z["zona"], "distrito": z["distrito"],
@@ -157,6 +166,13 @@ class Estado:
             self.total += 1
             self.importe += importe
             self.por_zona[zid] += 1
+            self.imp_zona[zid] += importe
+            if recogida is not None:
+                self.dia_hora[(recogida.weekday(), recogida.hour)] += 1
+            self.muestreo[str(ev.get("sampling") or "desconocido")] += 1
+            if ev.get("balance_alpha") is not None:
+                self.alpha = ev.get("balance_alpha")
+            self.agg_version += 1
             self.recientes.append(viaje)
             self.llegadas.append(time.monotonic())
             if lat_total is not None and 0 <= lat_total < 3_600_000:
@@ -217,19 +233,36 @@ class Estado:
             "modo": MODE,
         }
 
+    def _agregados(self) -> dict:
+        """Datos del sunburst: viajes e importe por zona, viajes por día y hora, muestreo."""
+        return {
+            "zonas": [{"zid": z, "zona": ZONAS[z]["zona"], "distrito": ZONAS[z]["distrito"],
+                       "n": n, "imp": round(self.imp_zona[z], 2)} for z, n in self.por_zona.items()],
+            "dia_hora": [[d, h, n] for (d, h), n in self.dia_hora.items()],
+            "muestreo": dict(self.muestreo),
+            "alpha": self.alpha,
+        }
+
     def snapshot(self) -> dict:
         with self.lock:
+            self.agg_enviado = (self.agg_version, time.monotonic())
             return {"stats": self._stats(), "recientes": list(self.recientes),
-                    "por_zona": dict(self.por_zona), "ventana": self._resumen_ventana()}
+                    "por_zona": dict(self.por_zona), "ventana": self._resumen_ventana(),
+                    "agg": self._agregados()}
 
     def tomar_lote(self) -> dict | None:
         with self.lock:
             hay_ventana = bool(self.ventanas_nuevas)
-            if not self.pendientes and not hay_ventana:
+            ver, cuando = self.agg_enviado
+            hay_agg = self.agg_version != ver and time.monotonic() - cuando >= AGG_EVERY_S
+            if not self.pendientes and not hay_ventana and not hay_agg:
                 return None
             lote = {"viajes": self.pendientes, "omitidos": self.descartados_lote,
                     "stats": self._stats(), "por_zona": dict(self.por_zona) if hay_ventana else None,
-                    "ventana": self._resumen_ventana() if hay_ventana else None}
+                    "ventana": self._resumen_ventana() if hay_ventana else None,
+                    "agg": self._agregados() if hay_agg else None}
+            if hay_agg:
+                self.agg_enviado = (self.agg_version, time.monotonic())
             self.pendientes, self.descartados_lote, self.ventanas_nuevas = [], 0, []
             return lote
 
@@ -338,20 +371,26 @@ def generar_demo() -> None:
     ventana: Counter[int] = Counter()
     imp_v: Counter[int] = Counter()
     ini_v = datetime.now(timezone.utc).replace(second=0, microsecond=0)
-    reloj = datetime(2024, 1, 1, 8, 0, tzinfo=timezone.utc)
+    # Perfil horario aproximado del histórico (P2): pico a las 18 h, mínimo a las 5 h.
+    perfil_h = [3.3, 2.3, 1.6, 1.1, 0.7, 0.8, 1.9, 3.5, 4.4, 4.5, 4.7, 5.0, 5.4, 5.6, 5.9, 6.0, 6.2,
+                6.9, 7.2, 6.4, 5.8, 5.6, 5.0, 4.1]
+    perfil_d = [0.85, 0.97, 1.07, 1.16, 1.08, 1.12, 0.91]
     while True:
         zid = random.choices(ids, pesos)[0]
         aeropuerto = zid in (132, 138)
         dist = random.uniform(9, 20) if aeropuerto else random.lognormvariate(0.4, 0.6)
         importe = round(8 + dist * 4.2 + random.uniform(0, 6) + (5 if aeropuerto else 0), 2)
         ing = datetime.now(timezone.utc) - timedelta(milliseconds=random.uniform(60, 140))
-        reloj += timedelta(seconds=random.uniform(0.5, 3))
+        dia = random.choices(range(91), [perfil_d[(i % 7)] for i in range(91)])[0]   # 1/1/2024 fue lunes
+        reloj = datetime(2024, 1, 1) + timedelta(days=dia, hours=random.choices(range(24), perfil_h)[0],
+                                                 minutes=random.randint(0, 59), seconds=random.randint(0, 59))
         E.agregar_viaje({
             "event_id": uuid.uuid4().hex, "ingested_at": ing.isoformat(),
             "processed_at": (ing + timedelta(milliseconds=random.uniform(15, 60))).isoformat(),
             "pickup_datetime": reloj.strftime("%Y-%m-%dT%H:%M:%S"),
             "pu_location_id": zid, "do_location_id": random.choices(ids, pesos)[0],
             "trip_distance": round(dist, 2), "total_amount": importe,
+            "sampling": "demo",
         })
         ventana[zid] += 1
         imp_v[zid] += importe

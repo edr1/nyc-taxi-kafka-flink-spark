@@ -9,6 +9,8 @@ CREATE TABLE taxi_events (
   trip_distance DOUBLE,
   total_amount DOUBLE,
   ingested_at STRING,
+  sampling STRING,
+  balance_alpha DOUBLE,
   proc_time AS PROCTIME()
 ) WITH (
  'connector'='kafka', 'topic'='nyc.taxi.trips',
@@ -33,6 +35,7 @@ CREATE TABLE live_top3 (
 CREATE TABLE dashboard_trips (
  event_id STRING, ingested_at STRING, pickup_datetime STRING, dropoff_datetime STRING,
  pu_location_id INT, do_location_id INT, trip_distance DOUBLE, total_amount DOUBLE,
+ sampling STRING, balance_alpha DOUBLE,
  processed_at TIMESTAMP_LTZ(3)
 ) WITH (
  'connector'='kafka', 'topic'='nyc.taxi.trips.processed',
@@ -86,7 +89,7 @@ BEGIN
  ) WHERE zone_rank <= 3;
  INSERT INTO dashboard_trips
  SELECT event_id, ingested_at, tpep_pickup_datetime, tpep_dropoff_datetime,
-        PULocationID, DOLocationID, trip_distance, total_amount, proc_time
+        PULocationID, DOLocationID, trip_distance, total_amount, sampling, balance_alpha, proc_time
  FROM taxi_events
  WHERE PULocationID BETWEEN 1 AND 263 AND total_amount >= 0
   AND tpep_pickup_datetime IS NOT NULL;

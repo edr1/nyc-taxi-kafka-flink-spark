@@ -242,6 +242,7 @@
   function procesarLote(l) {
     pintarStats(l.stats);
     if (l.ventana) pintarVentana(l.ventana);
+    if (l.agg && window.Negocio) Negocio.actualizar(l.agg);
     $("omitidos").style.display = l.omitidos ? "block" : "none";
     if (l.omitidos) $("omitidos").textContent = `+${nf.format(l.omitidos)} viajes en ráfaga (contados, sin pin)`;
     if (!l.viajes.length) return;
@@ -250,6 +251,8 @@
       rastro.push(v);
     }
     if (l.por_zona) porZona = Object.fromEntries(Object.entries(l.por_zona).map(([k, n]) => [k, n]));
+    // Los agregados ya incluyen los viajes de este lote: reemplazan el conteo incremental.
+    if (l.agg) porZona = Object.fromEntries(l.agg.zonas.map(z => [z.zid, z.n]));
     const aplicar = () => {
       pintarZonas();
       if (pausado) return;
@@ -267,6 +270,7 @@
       rastro.push(...s.recientes);
       pintarStats(s.stats);
       pintarVentana(s.ventana);
+      if (s.agg && window.Negocio) Negocio.actualizar(s.agg);
       s.recientes.slice(-FEED_MAX).forEach(agregarFeed);
       mapaListo ? pintarZonas() : colaInicial.push(pintarZonas);
     } catch (e) {

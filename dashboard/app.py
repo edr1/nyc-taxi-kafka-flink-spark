@@ -71,6 +71,7 @@ VEL = df.velocidad_kmh.to_numpy(np.float32)
 PROP = df.propina_pct.to_numpy(np.float32)
 TARIFA = df.tarifa_usd.to_numpy(np.float32)
 TOTAL = df.total_usd.to_numpy(np.float32)
+IMPORTE_MES = float(TOTAL.sum(dtype=np.float64))  # importe total (total_amount) del mes, en USD
 TARJETA = PAGO == 0
 
 ZONA_IDS = np.array(sorted(zonas.index), dtype=int)
@@ -381,8 +382,10 @@ def kpis(m: dict) -> list:
             a = a[msk]
         return float(a.mean()) if len(a) else np.nan
 
+    importe = float(sel(TOTAL, mask).sum(dtype=np.float64))
     items = [
         ("Viajes", fmt(n), f"{fmt(100 * n / N, 1)} % del mes"),
+        ("Importe total", usd_compacto(importe), f"{fmt(100 * importe / IMPORTE_MES, 1)} % del importe del mes"),
         ("Tarifa media", f"{fmt(media(TARIFA), 2)} USD", f"total medio {fmt(media(TOTAL), 2)} USD"),
         ("Propina media (tarjeta)", f"{fmt(media(PROP, t), 1)} %", "de la tarifa"),
         ("Distancia media", f"{fmt(media(DIST), 1)} km", ""),
@@ -391,6 +394,15 @@ def kpis(m: dict) -> list:
     ]
     return [html.Div([html.Div(t_, className="kpi-t"), html.Div(v, className="kpi-v"), html.Div(s, className="kpi-s")],
                      className="kpi") for t_, v, s in items]
+
+
+def usd_compacto(x: float) -> str:
+    """Importe en USD abreviado para un indicador: 76,35 M USD · 812,4 mil USD · 950 USD."""
+    if x >= 1e6:
+        return f"{fmt(x / 1e6, 2)} M USD"
+    if x >= 1e4:
+        return f"{fmt(x / 1e3, 1)} mil USD"
+    return f"{fmt(x, 0)} USD"
 
 
 def describir(f: dict, modo: str) -> list:

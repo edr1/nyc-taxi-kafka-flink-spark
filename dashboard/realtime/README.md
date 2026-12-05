@@ -42,6 +42,22 @@ procesado por Flink". Cada instancia usa un grupo de consumidores propio y no in
 | **Indicadores** | Viajes procesados, viajes en los últimos 60 s, importe acumulado e importe medio, zona más activa y latencia mediana productor → pantalla (y productor → Flink). |
 | **Última ventana de Flink** | Total y top 5 de zonas de la última ventana de 1 minuto cerrada por Flink (topic `nyc.taxi.metrics.window`). |
 | **Últimos viajes** | Lista en vivo; al hacer clic, el mapa vuela hasta el viaje. |
+| **Sunburst de preguntas de negocio** | Tres vistas sobre los viajes recibidos desde la apertura (ver abajo). Clic en un sector para ampliarlo; se actualiza cada 2 s sin perder el zoom. |
+| **Respuestas rápidas** | Texto calculado en vivo que responde P1, P2 y P7. Avisa si la muestra es balanceada, aleatoria o secuencial. |
+
+### Sunburst: P1, P2 y P7
+
+| Vista | Anillos (de dentro hacia fuera) | Qué responde |
+|---|---|---|
+| **P1 · Distritos y zonas** | Distrito → 10 zonas principales + "Otras zonas". Alterna entre **viajes** e **importe (USD)** | Qué distritos y zonas concentran más viajes e ingresos |
+| **P2 · Hora y día** | Día de la semana → franja (madrugada, mañana, tarde, noche) → hora | Cómo varía la demanda por día y hora. Usa la **hora de recogida histórica** de cada viaje |
+| **P7 · Top 3 por distrito** | Distrito → sus 3 zonas con más viajes. Todos los distritos tienen el mismo ángulo y el hueco representa el resto de zonas | Cuáles son las tres zonas principales de cada distrito y cuánto concentran |
+
+Con el productor en `SAMPLING=balanced` (por defecto), P1 y P7 muestran una distribución
+**deliberadamente repartida**, no la real; el panel lo indica. Para responder con datos
+representativos, ejecute `docker compose --profile ingest run --rm -e SAMPLING=random producer`.
+El campo `sampling` llega al dashboard a través de Flink, por lo que hay que enviar de nuevo
+`flink/streaming.sql` después de actualizarlo.
 
 Si llega una ráfaga (por ejemplo, Flink reprocesa el topic desde el inicio), se envían como
 máximo 200 pines por lote; el resto se suma a los contadores y se indica en el mapa.
@@ -113,7 +129,8 @@ MODE=demo python app.py              # PowerShell:  $env:MODE="demo"; python app
   dashboard. En Docker todos los contenedores comparten el reloj del host.
 - El mapa base son teselas de **OpenStreetMap**, que no requieren API key. No se usa CARTO porque responde
   "API KEY REQUIRED" fuera de sus dominios autorizados. Se puede cambiar con `BASEMAP` (`none` o una URL XYZ
-  propia). El mapa base necesita internet en el navegador; sin él, las zonas y los pines se ven sobre un fondo liso. MapLibre GL 4.7.1 va incluido en `static/vendor/` (licencia BSD-3).
+  propia). El mapa base necesita internet en el navegador; sin él, las zonas y los pines se ven sobre un fondo liso. MapLibre GL 4.7.1 (BSD-3) y Plotly.js 2.35.3 (MIT) van incluidos en `static/vendor/`, así que
+  no hacen falta CDNs.
 - `static/zonas.csv` y `static/zonas.geojson` salen de `../prepare_data.py` (shapefile oficial de la TLC).
   Se copiaron aquí porque `dashboard/data/` está en `.gitignore`.
 
@@ -125,10 +142,11 @@ dashboard/realtime/
 ├── static/
 │   ├── index.html      # estructura
 │   ├── realtime.js     # mapa, pines, panel
+│   ├── negocio.js      # sunburst P1/P2/P7 y respuestas rápidas
 │   ├── realtime.css
 │   ├── zonas.csv       # centroides lon/lat por LocationID
 │   ├── zonas.geojson   # polígonos de las 263 zonas
-│   └── vendor/         # MapLibre GL JS 4.7.1
+│   └── vendor/         # MapLibre GL JS 4.7.1 · Plotly.js 2.35.3
 ├── Dockerfile
 └── requirements.txt
 ```

@@ -1,4 +1,4 @@
-# NYC Taxi · Kafka + Flink + Spark (Docker Compose)
+# NYC Taxi · Kafka + Flink + Spark + Dashboard Historico y Dashboard Real time
 
 ## Datos reales adjuntos
 - `data/historical/yellow_tripdata_2024-{01,02,03}.parquet` (3 archivos, ~160 MB).
@@ -6,12 +6,10 @@
 - `data/weather/open-meteo-40.74N74.04W32m.csv`: exportación Open-Meteo con 4 líneas previas a los datos (metadatos, blanco, encabezado); columnas `time,temperature_2m (°C),precipitation (mm),rain (mm),snowfall (cm),wind_speed_10m (km/h)`.
 
 ## Inicio
-Requiere Docker Engine + Docker Compose v2
 
 ```bash
 docker compose build
 docker compose up -d kafka kafka-ui init-kafka jobmanager taskmanager lake-writer spark spark-history
-docker compose ps
 # Consulta la estructura del topic nyc.taxi.trips en Kafka. Unico broker con 3 particiones
 docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --describe --topic nyc.taxi.trips
 ```
@@ -28,9 +26,8 @@ Terminal C: observar resultados Flink y persistencia:
 ```bash
 docker compose logs -f taskmanager
 docker compose logs -f lake-writer
-docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:29092 --topic nyc.taxi.trips --from-beginning --max-messages 3
 ```
-Ejecutar Spark después de tener eventos persistidos:
+Terminal B: Ejecutar Spark después de tener eventos persistidos:
 ```bash
 docker compose exec spark python spark/historical_analysis.py
 docker compose exec spark python spark/stream_comparison.py

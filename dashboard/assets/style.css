@@ -5,11 +5,11 @@ body { margin: 0; background: #f4f5f7; color: #1f2937;
 header h1 { margin: 0 0 4px; font-size: 24px; font-weight: 650; }
 header p { margin: 0 0 14px; color: #4b5563; font-size: 14px; }
 
-.kpis { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 12px; }
-.kpi { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 14px; }
+.kpis { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-bottom: 12px; }
+.kpi { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px 14px; min-width: 0; }
 .kpi-t { font-size: 12px; color: #6b7280; }
 .kpi-v { font-size: 22px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
-.kpi-s { font-size: 11px; color: #6b7280; min-height: 14px; }
+.kpi-s { font-size: 11px; color: #6b7280; min-height: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .controles { display: flex; gap: 26px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 8px; }
 .ctrl label { display: block; font-size: 12px; color: #6b7280; margin-bottom: 4px; }
@@ -34,7 +34,7 @@ header p { margin: 0 0 14px; color: #4b5563; font-size: 14px; }
 footer { margin-top: 14px; font-size: 12px; color: #6b7280; line-height: 1.5; }
 
 @media (max-width: 1100px) {
-  .kpis { grid-template-columns: repeat(3, 1fr); }
+  .kpis { grid-template-columns: repeat(4, 1fr); }
   .grid { grid-template-columns: 1fr; grid-template-rows: 560px 320px 280px 380px 380px;
     grid-template-areas: "mapa" "calor" "pago" "disp" "prop"; }
 }

@@ -85,6 +85,10 @@ El shapefile `taxi_zones.zip` se descarga de la misma página
 
 ## Vistas e interacciones
 
+**Indicadores superiores** (se recalculan con los filtros activos): viajes, **importe total (USD,
+suma de `total_amount`, con su % del importe del mes)**, tarifa media, propina media con tarjeta,
+distancia, duración y velocidad medias.
+
 Las cinco vistas aplican **filtrado cruzado**: cada una se dibuja con los filtros de todas las
 demás y resalta su propia selección (contorno negro). Los indicadores superiores y la línea
 "Filtros activos" resumen el estado; **Limpiar filtros** lo reinicia.

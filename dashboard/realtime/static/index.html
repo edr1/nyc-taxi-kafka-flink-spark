@@ -53,16 +53,54 @@
     </aside>
   </section>
 
+  <section class="negocio">
+    <div class="card sb-card">
+      <div class="sb-cab">
+        <h2>Preguntas de negocio</h2>
+        <div class="tabs">
+          <button class="tab activo" data-vista="p1">P1 · Distritos y zonas</button>
+          <button class="tab" data-vista="p2">P2 · Hora y día</button>
+          <button class="tab" data-vista="p7">P7 · Top 3 por distrito</button>
+        </div>
+        <div class="sb-metrica" id="sb-metrica">
+          <label><input type="radio" name="sb-metrica" value="n" checked> Viajes</label>
+          <label><input type="radio" name="sb-metrica" value="imp"> Importe (USD)</label>
+        </div>
+        <button class="btn btn-sm" id="sb-reset" title="Volver al anillo completo">Ver todo</button>
+      </div>
+      <div class="sub" id="sb-titulo"></div>
+      <div class="sb-cuerpo">
+        <div id="sunburst"></div>
+        <div class="sb-vacio" id="sb-vacio">Esperando los primeros viajes…</div>
+      </div>
+      <div class="sub">Clic en un sector para ampliarlo y en el centro para volver. Se actualiza cada 2 s.</div>
+    </div>
+    <div class="card respuestas">
+      <h2>Respuestas rápidas</h2>
+      <div class="sub" id="r-base">Esperando datos…</div>
+      <div class="aviso" id="r-aviso"></div>
+      <h3>P1 · ¿Qué distritos y zonas concentran más viajes e ingresos?</h3>
+      <ul id="r-p1"></ul>
+      <h3>P2 · ¿Cómo varía la demanda según la hora y el día de la semana?</h3>
+      <ul id="r-p2"></ul>
+      <h3>P7 · ¿Cuáles son las tres zonas con más viajes en cada distrito?</h3>
+      <ul id="r-p7" class="p7"></ul>
+    </div>
+  </section>
+
   <footer>
     Ubicación aproximada: la TLC registra solo la <b>zona</b> de origen, no coordenadas. Cada pin se dibuja
     en el centroide de su zona con un pequeño desplazamiento visual para que no se superpongan.
-    Los contadores empiezan al abrir el servicio. La ventana es de tiempo de procesamiento (1 min), igual que en
+    Los contadores, el sunburst y las respuestas empiezan al abrir el servicio. P2 usa la hora de recogida
+    histórica de cada viaje (2024), no la hora del replay. La ventana es de tiempo de procesamiento (1 min), igual que en
     <code>flink/streaming.sql</code>. Mapa base © colaboradores de OpenStreetMap · Zonas: NYC TLC.
   </footer>
 </div>
 
 <script src="/static/vendor/maplibre-gl.js"></script>
 <script src="/config.js"></script>
+<script src="/static/vendor/plotly.min.js"></script>
+<script src="/static/negocio.js"></script>
 <script src="/static/realtime.js"></script>
 </body>
 </html>
