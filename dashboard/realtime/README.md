@@ -60,17 +60,17 @@ procesado por Flink". Cada instancia usa un grupo de consumidores propio y no in
 | **Última ventana de Flink** | Total y top 5 de zonas de la última ventana de 1 minuto cerrada por Flink (topic `nyc.taxi.metrics.window`). |
 | **Últimos viajes** | Lista en vivo, con un viaje nuevo por segundo como máximo para que se pueda leer (el mapa muestra todos). Al hacer clic, el mapa vuela hasta el viaje. |
 | **Sunburst de preguntas de negocio** | Tres vistas sobre los viajes recibidos desde la apertura (ver abajo). Clic en un sector para ampliarlo; se actualiza cada 2 s sin perder el zoom. |
-| **Respuestas rápidas** | Texto calculado en vivo que responde P1, P2 y P7. Avisa si la muestra es balanceada, aleatoria o secuencial. |
+| **Respuestas rápidas** | Texto calculado en vivo que responde P1, P2 y P3. Avisa si la muestra es balanceada, aleatoria o secuencial. |
 
-### Sunburst: P1, P2 y P7
+### Sunburst: P1, P2 y P3
 
 | Vista | Anillos (de dentro hacia fuera) | Qué responde |
 |---|---|---|
 | **P1 · Distritos y zonas** | Distrito → 10 zonas principales + "Otras zonas". Alterna entre **viajes** e **importe (USD)** | Qué distritos y zonas concentran más viajes e ingresos |
 | **P2 · Hora y día** | Día de la semana → franja (madrugada, mañana, tarde, noche) → hora | Cómo varía la demanda por día y hora. Usa la **hora de recogida histórica** de cada viaje |
-| **P7 · Top 3 por distrito** | Distrito → sus 3 zonas con más viajes. Todos los distritos tienen el mismo ángulo y el hueco representa el resto de zonas | Cuáles son las tres zonas principales de cada distrito y cuánto concentran |
+| **P3 · Top 3 por distrito** | Distrito → sus 3 zonas con más viajes. Todos los distritos tienen el mismo ángulo y el hueco representa el resto de zonas | Cuáles son las tres zonas principales de cada distrito y cuánto concentran |
 
-Con el productor en `SAMPLING=balanced` (por defecto), P1 y P7 muestran una distribución
+Con el productor en `SAMPLING=balanced` (por defecto), P1 y P3 muestran una distribución
 **deliberadamente repartida**, no la real; el panel lo indica. Para responder con datos
 representativos, ejecute `docker compose --profile ingest run --rm -e SAMPLING=random producer`.
 El campo `sampling` llega al dashboard a través de Flink, por lo que hay que enviar de nuevo
@@ -91,7 +91,8 @@ docker compose build jobmanager taskmanager
 docker compose up -d --force-recreate jobmanager taskmanager
 docker compose exec jobmanager ./bin/sql-client.sh -f /opt/flink/usrlib/streaming.sql
 
-# 3. Levantar el dashboard y abrir http://localhost:8060  (o http://10.8.0.30:8060)
+# 3. Levantar el dashboard y abrir http://localhost:8060
+
 docker compose up -d --build dashboard-realtime
 docker compose logs -f dashboard-realtime
 
@@ -161,7 +162,7 @@ dashboard/realtime/
 │   ├── tema.css        # sistema visual común (idéntico a dashboard/assets/tema.css)
 │   ├── tema.js         # tema claro/oscuro: colores para el mapa y el sunburst
 │   ├── realtime.js     # mapa, pines, panel
-│   ├── negocio.js      # sunburst P1/P2/P7 y respuestas rápidas
+│   ├── negocio.js      # sunburst P1/P2/P3 y respuestas rápidas
 │   ├── realtime.css
 │   ├── zonas.csv       # centroides lon/lat por LocationID
 │   ├── zonas.geojson   # polígonos de las 263 zonas

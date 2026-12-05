@@ -87,13 +87,13 @@ b, strong { font-weight: 650; }
 .chip { background: var(--tarjeta); border: 1px solid var(--chip-borde); border-radius: 999px; padding: 3px 10px; }
 .muted { color: var(--sub); }
 
-/* ---- Respuestas rápidas (P1, P2, P7) y avisos ---- */
+/* ---- Respuestas rápidas (P1, P2, P3) y avisos ---- */
 .resp { padding: 12px 14px; font-size: 13px; line-height: 1.45; overflow-y: auto; }
 .resp h3 { font-size: 13px; font-weight: 650; margin: 12px 0 4px; }
 .resp ul { margin: 0; padding-left: 0; list-style: none; }
 .resp li { margin: 3px 0; }
 .resp li i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
-.resp .p7 li { padding: 3px 0; border-bottom: 1px solid var(--borde); }
+.resp .p3 li { padding: 3px 0; border-bottom: 1px solid var(--borde); }
 .resp .top3 { font-size: 12.5px; padding-left: 15px; display: inline-block; color: var(--texto-2); }
 .aviso { font-size: 12px; border-radius: 6px; padding: 6px 9px; margin: 6px 0 2px; display: none; }
 .aviso.alerta, .aviso.ok, .aviso.neutro { display: block; }

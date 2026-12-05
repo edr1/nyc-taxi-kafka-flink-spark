@@ -72,7 +72,7 @@ RECENT_MAX = 400          # viajes recientes que recibe un navegador al conectar
 BATCH_EVERY_S = 0.25      # frecuencia de envío al navegador
 BATCH_MAX = 200           # máximo de viajes por lote (el resto solo suma a los contadores)
 WINDOWS_KEPT = 10         # ventanas Flink recordadas
-AGG_EVERY_S = 2.0         # frecuencia de envío de los agregados del sunburst (P1, P2, P7)
+AGG_EVERY_S = 2.0         # frecuencia de envío de los agregados del sunburst (P1, P2, P3)
 
 # --------------------------------------------------------------------------------------
 # Zonas: centroide (lon/lat), distrito y nombre. Generado por ../prepare_data.py a partir

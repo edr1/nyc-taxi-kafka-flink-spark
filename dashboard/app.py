@@ -8,7 +8,7 @@ con los filtros de TODAS las demás vistas y resalta su propia selección.
   3. Barras por tipo de pago  .............. clic en una barra (alterna)
   4. Dispersión distancia vs. duración  .... selección con rectángulo o lazo
   5. Histograma de propina (%)  ............ selección de un rango con rectángulo
-  6. Sunburst de preguntas de negocio  ..... P1, P2 y P7 (mismas vistas que el dashboard en
+  6. Sunburst de preguntas de negocio  ..... P1, P2 y P3 (mismas vistas que el dashboard en
                                              tiempo real), con respuestas rápidas
 
 Formato de rótulos homologado con dashboard/realtime: títulos y subtítulos en el encabezado de
@@ -507,7 +507,7 @@ def figura_propina(f: dict, m: dict, tema: str) -> go.Figure:
 SB_TITULOS = {
     "p1": "P1 · Distrito → zona de {modo} (las 10 zonas principales de cada distrito) · {metrica}",
     "p2": "P2 · Día de la semana → franja horaria → hora de recogida",
-    "p7": "P7 · Distrito → sus 3 zonas con más viajes · cada distrito con el mismo ángulo; el hueco = resto de zonas",
+    "p3": "P3 · Distrito → sus 3 zonas con más viajes · cada distrito con el mismo ángulo; el hueco = resto de zonas",
 }
 
 
@@ -594,7 +594,7 @@ def figura_sunburst(m: dict, modo: str, vista: str, metrica: str, tema: str) -> 
                          "<b>%{customdata}</b><br>%{value:,.0f} viajes<br>%{percentRoot:.1%} del total<br>"
                          "%{percentParent:.1%} de %{parent}<extra></extra>", tema, maxdepth=3)
 
-    # P7: cada distrito ocupa el mismo ángulo (100 unidades); sus 3 zonas, su % dentro del distrito.
+    # P3: cada distrito ocupa el mismo ángulo (100 unidades); sus 3 zonas, su % dentro del distrito.
     for d, zs in distritos:
         c = COLOR_DISTRITO.get(d, "#6b7280")
         nd = int(n[zs].sum())
@@ -611,7 +611,7 @@ def figura_sunburst(m: dict, modo: str, vista: str, metrica: str, tema: str) -> 
 
 
 def respuestas(m: dict, modo: str) -> list:
-    """Texto que responde P1, P2 y P7 con los filtros actuales (mismo formato que realtime)."""
+    """Texto que responde P1, P2 y P3 con los filtros actuales (mismo formato que realtime)."""
     n, imp, dh, distritos = agregados(m, modo)
     N_, I_ = int(n.sum()), float(imp.sum())
     if not N_:
@@ -646,10 +646,10 @@ def respuestas(m: dict, modo: str) -> list:
         html.Li(["Combinación día × hora con más viajes: ", html.B(f"{DIAS[pd_].lower()} a las {ph_} h"),
                  f" ({fmt(dh[pd_, ph_])})."]),
     ]
-    p7 = []
+    p3 = []
     for d, nd, _, zs in dist:
         top = sorted(zs, key=lambda z: (-n[z], z))[:3]
-        p7.append(html.Li([
+        p3.append(html.Li([
             punto(d), html.B(corto(d)), html.Span(f" (top 3 = {pct(n[top].sum(), nd)} del distrito)", className="muted"),
             html.Br(),
             html.Span(" · ".join(f"{i + 1}. {NOMBRE_ZONA[z]} ({fmt(n[z])})" for i, z in enumerate(top)), className="top3"),
@@ -658,7 +658,7 @@ def respuestas(m: dict, modo: str) -> list:
         html.Div(f"Basado en {fmt(N_)} viajes del mes con los filtros actuales · {usd(I_)}", className="sub"),
         html.H3("P1 · ¿Qué distritos y zonas concentran más viajes e ingresos?"), html.Ul(p1),
         html.H3("P2 · ¿Cómo varía la demanda según la hora y el día de la semana?"), html.Ul(p2),
-        html.H3("P7 · ¿Cuáles son las tres zonas con más viajes en cada distrito?"), html.Ul(p7, className="p7"),
+        html.H3("P3 · ¿Cuáles son las tres zonas con más viajes en cada distrito?"), html.Ul(p3, className="p3"),
     ]
 
 
@@ -789,7 +789,7 @@ app.layout = html.Div([
                 dcc.RadioItems(id="sb-vista", value="p1", inline=True, className="seg tabs",
                                options=[{"label": "P1 · Distritos y zonas", "value": "p1"},
                                         {"label": "P2 · Hora y día", "value": "p2"},
-                                        {"label": "P7 · Top 3 por distrito", "value": "p7"}]),
+                                        {"label": "P3 · Top 3 por distrito", "value": "p3"}]),
                 dcc.RadioItems(id="sb-metrica", value="n", inline=True, className="seg",
                                options=[{"label": "Viajes", "value": "n"}, {"label": "Importe (USD)", "value": "imp"}]),
                 html.Button("Ver todo", id="sb-reset", n_clicks=0, className="btn btn-sm",

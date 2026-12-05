@@ -101,7 +101,7 @@ demás y resalta su propia selección (contorno negro en el tema claro, blanco e
 | 3 | **Barras por tipo de pago** (viajes y %) | **Clic** en una barra (alterna) | viajes con ese tipo de pago |
 | 4 | **Dispersión distancia vs. duración** (muestra aleatoria de hasta 4.000 viajes del filtro actual) | **Rectángulo o lazo** | el filtro se aplica sobre **todos** los viajes, no solo la muestra (polígono del lazo con `shapely`) |
 | 5 | **Histograma de propina (%)** apilado por tipo de pago | **Rectángulo horizontal** (rango, ajustado a clases de 2 puntos) | viajes en ese rango de propina |
-| 6 | **Sunburst de preguntas de negocio** + **Respuestas rápidas** (mismas vistas que el dashboard en tiempo real) | Pestañas **P1** (distrito → 10 zonas principales, en viajes o importe), **P2** (día → franja → hora) y **P7** (distrito → top 3 zonas, cada distrito con el mismo ángulo). Clic en un sector para ampliarlo | Solo muestra: refleja **todos** los filtros activos y respeta Origen/Destino |
+| 6 | **Sunburst de preguntas de negocio** + **Respuestas rápidas** (mismas vistas que el dashboard en tiempo real) | Pestañas **P1** (distrito → 10 zonas principales, en viajes o importe), **P2** (día → franja → hora) y **P3** (distrito → top 3 zonas, cada distrito con el mismo ángulo). Clic en un sector para ampliarlo | Solo muestra: refleja **todos** los filtros activos y respeta Origen/Destino |
 
 El menú "Color del mapa" y el selector Origen/Destino solo cambian lo que muestra el mapa; no
 se cuentan como vínculo entre vistas. Una selección por rectángulo o lazo en el mapa se quita con

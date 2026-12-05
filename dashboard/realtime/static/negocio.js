@@ -1,4 +1,4 @@
-/* Sunburst de preguntas de negocio (P1, P2, P7) sobre los viajes recibidos desde la apertura.
+/* Sunburst de preguntas de negocio (P1, P2, P3) sobre los viajes recibidos desde la apertura.
    Lo alimenta realtime.js con los agregados que envía app.py cada ~2 s: Negocio.actualizar(agg). */
 window.Negocio = (() => {
   "use strict";
@@ -34,7 +34,7 @@ window.Negocio = (() => {
 
   let vista = "p1";
   let metrica = "n";            // n = viajes, imp = importe (solo P1)
-  const nivel = { p1: "", p2: "", p7: "" };
+  const nivel = { p1: "", p2: "", p3: "" };
   let ultimo = null;
 
   // ------------------------------------------------------------------ figuras
@@ -135,7 +135,7 @@ window.Negocio = (() => {
   const TITULOS = {
     p1: "P1 · Distrito → zona de origen (las 10 zonas principales de cada distrito)",
     p2: "P2 · Día de la semana → franja horaria → hora de recogida",
-    p7: "P7 · Distrito → sus 3 zonas con más viajes · cada distrito con el mismo ángulo; el hueco = resto de zonas",
+    p3: "P3 · Distrito → sus 3 zonas con más viajes · cada distrito con el mismo ángulo; el hueco = resto de zonas",
   };
 
   function dibujar() {
@@ -206,7 +206,7 @@ window.Negocio = (() => {
         <li>Combinación día × hora con más viajes: <b>${DIAS[pico[0]].toLowerCase()} a las ${pico[1]} h</b> (${nf.format(pico[2])}).</li>`;
     }
 
-    $("r-p7").innerHTML = dist.map(d => {
+    $("r-p3").innerHTML = dist.map(d => {
       const top = d.zonas.slice().sort((a, b) => b.n - a.n || a.zid - b.zid).slice(0, 3);
       const share = top.reduce((a, z) => a + z.n, 0);
       return `<li>${sw(d.distrito)}<b>${esc(CORTO(d.distrito))}</b> <span class="muted">(top 3 = ${pct(share, d.n)} del distrito)</span><br>
@@ -219,7 +219,7 @@ window.Negocio = (() => {
     if (m.balanced) {
       const a = agg.alpha != null ? ` α = ${String(agg.alpha).replace(".", ",")}` : "";
       aviso = `Muestra <b>balanceada</b>${a}: sobrerrepresenta las zonas de baja demanda a propósito. ` +
-        `Los porcentajes de P1 y P7 no representan la demanda real; para eso, ejecute el productor con <code>SAMPLING=random</code>.`;
+        `Los porcentajes de P1 y P3 no representan la demanda real; para eso, ejecute el productor con <code>SAMPLING=random</code>.`;
       cls = "alerta";
     } else if (m.random && tipos.length === 1) {
       aviso = "Muestra <b>aleatoria</b> de viajes reales del trimestre: los porcentajes son representativos.";

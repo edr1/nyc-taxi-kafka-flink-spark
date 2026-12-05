@@ -5,7 +5,7 @@ Modos de muestreo (variable SAMPLING)
 balanced   (por defecto) Elige primero la zona de origen con probabilidad proporcional a
            n_zona ** BALANCE_ALPHA y luego un viaje real al azar de esa zona.
              BALANCE_ALPHA = 1    -> distribución real (≈ 90 % Manhattan)
-             BALANCE_ALPHA = 0.25 -> ≈ 52 % Manhattan, 19 % Queens, 17 % Brooklyn, 9 % Bronx
+             BALANCE_ALPHA = 0.5 -> ≈ 52 % Manhattan, 19 % Queens, 17 % Brooklyn, 9 % Bronx
              BALANCE_ALPHA = 0    -> todas las zonas con la misma probabilidad
            Como se muestrea con reemplazo, un mismo viaje de una zona poco activa puede
            repetirse (cada envío lleva un event_id distinto).
@@ -19,7 +19,7 @@ Cada evento lleva `sampling` y `balance_alpha` para poder filtrar después en el
 los eventos balanceados NO representan la demanda real.
 
 Variables: KAFKA_BOOTSTRAP, EVENTS_PER_SECOND (20), MAX_EVENTS (5000), SAMPLING (balanced),
-BALANCE_ALPHA (0.25), SEED (opcional, para reproducir la misma muestra), DATA_DIR.
+BALANCE_ALPHA (0.5), SEED (opcional, para reproducir la misma muestra), DATA_DIR.
 """
 import glob
 import json
@@ -40,7 +40,7 @@ bootstrap = os.getenv('KAFKA_BOOTSTRAP', 'localhost:9092')
 rate = max(float(os.getenv('EVENTS_PER_SECOND', '20')), 0.1)
 limit = int(os.getenv('MAX_EVENTS', '5000'))
 sampling = os.getenv('SAMPLING', 'balanced').strip().lower()
-alpha = float(os.getenv('BALANCE_ALPHA', '0.25'))
+alpha = float(os.getenv('BALANCE_ALPHA', '0.5'))
 seed = os.getenv('SEED')
 data_dir = os.getenv('DATA_DIR', '/app/data/historical')
 CHUNK = int(os.getenv('SAMPLE_CHUNK', '20000'))   # viajes leídos por pasada en balanced/random
