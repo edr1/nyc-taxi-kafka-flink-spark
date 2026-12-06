@@ -99,6 +99,7 @@ DIST = df.distancia_km.to_numpy(np.float32)
 DUR = df.duracion_min.to_numpy(np.float32)
 VEL = df.velocidad_kmh.to_numpy(np.float32)
 PROP = df.propina_pct.to_numpy(np.float32)
+PROP_USD = df.propina_usd.to_numpy(np.float32)
 TARIFA = df.tarifa_usd.to_numpy(np.float32)
 TOTAL = df.total_usd.to_numpy(np.float32)
 IMPORTE_MES = float(TOTAL.sum(dtype=np.float64))  # importe total (total_amount) del mes, en USD
@@ -681,7 +682,7 @@ def kpis(m: dict) -> list:
         ("Viajes", fmt(n), f"{pct(n, N)} del mes"),
         ("Importe total", usd_compacto(importe), f"{pct(importe, IMPORTE_MES)} del importe del mes"),
         ("Tarifa media", usd(media(TARIFA), 2), f"importe medio {usd(media(TOTAL), 2)}"),
-        ("Propina media (tarjeta)", f"{fmt(media(PROP, t), 1)} %", "de la tarifa"),
+        ("Propina media (tarjeta)", f"{fmt(media(PROP, t), 1)} %", f"de la tarifa · {usd(media(PROP_USD, t), 2)} de media"),
         ("Distancia media", f"{fmt(media(DIST), 1)} km", "por viaje"),
         ("Duración media", f"{fmt(media(DUR), 1)} min", "por viaje"),
         ("Velocidad media", f"{fmt(media(VEL), 1)} km/h", "por viaje"),
