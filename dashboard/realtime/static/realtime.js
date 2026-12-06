@@ -194,7 +194,7 @@
     const lat = v.lat_ms != null ? `${nf.format(v.lat_ms)} ms` : "—";
     return `<b>${esc(v.zona)}</b> <span style="color:${colorDe(v.distrito)}">●</span> ${esc(v.distrito)}<br>
       → ${esc(v.destino)}${v.destino_distrito ? " (" + esc(v.destino_distrito) + ")" : ""}<br>
-      Recogida (histórica): ${esc(fmtFecha(v.recogida))}<br>
+      Recogida (histórica): ${esc(fmtFecha(v.inicio))}<br>
       ${nf2.format(v.distancia_km)} km · <b>USD ${nf2.format(v.importe)}</b><br>
       <span style="color:#6b7280">Latencia productor → pantalla: ${lat}</span>`;
   }
@@ -298,7 +298,7 @@
     const li = document.createElement("li");
     li.innerHTML = `<i style="background:${colorDe(v.distrito)}"></i>
       <span class="ruta">${esc(v.zona)} → ${esc(v.destino)}</span><span class="imp">USD ${nf2.format(v.importe)}</span>
-      <span class="det">${esc(fmtFecha(v.recogida))} · ${nf2.format(v.distancia_km)} km · ${esc(v.distrito)}</span>`;
+      <span class="det">${esc(fmtFecha(v.inicio))} · ${nf2.format(v.distancia_km)} km · ${esc(v.distrito)}</span>`;
     li.onclick = () => map.flyTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 12.5) });
     li.style.cursor = "pointer";
     const ul = $("feed");

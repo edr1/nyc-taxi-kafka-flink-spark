@@ -386,7 +386,7 @@ def figura_calor(f: dict, m: dict, tema: str) -> go.Figure:
                            line=dict(color=t["sel"], width=3), fillcolor="rgba(0,0,0,0)"))
     fig.update_layout(layout_base(
         tema,
-        xaxis=eje(tema, title="Hora de recogida", dtick=2, showgrid=False, ticksuffix=" h"),
+        xaxis=eje(tema, title="Hora de inicio", dtick=2, showgrid=False, ticksuffix=" h"),
         yaxis=eje(tema, title="", autorange="reversed", showgrid=False),
         shapes=shapes, margin=dict(l=80, r=20, t=10, b=45),
     ))
@@ -507,7 +507,7 @@ def figura_propina(f: dict, m: dict, tema: str) -> go.Figure:
 # --------------------------------------------------------------------------------------
 SB_TITULOS = {
     "p1": "P1 · Distrito → zona de {modo} (las 10 zonas principales de cada distrito) · {metrica} · clic = seleccionar en el mapa",
-    "p2": "P2 · Día de la semana → franja horaria → hora de recogida",
+    "p2": "P2 · Día de la semana → franja horaria → hora de inicio",
     "p3": "P3 · Distrito → sus 3 zonas con más viajes · cada distrito con el mismo ángulo; el hueco = resto de zonas",
 }
 
@@ -787,7 +787,7 @@ app.layout = html.Div([
     html.Div([
         html.Div([html.Label("Zonas del mapa por"),
                   dcc.RadioItems(id="modo", value="origen", inline=True, className="seg",
-                                 options=[{"label": "Origen (recogida)", "value": "origen"},
+                                 options=[{"label": "Origen (inicio)", "value": "origen"},
                                           {"label": "Destino (llegada)", "value": "destino"}])], className="ctrl"),
         html.Div([html.Label("Color del mapa"),
                   dcc.Dropdown(id="metrica", value="viajes", clearable=False, searchable=False, style={"width": "330px"},
@@ -805,7 +805,7 @@ app.layout = html.Div([
                 "Clic en una zona para filtrarla · con «Rectángulo» o «Lazo» se eligen varias zonas a la vez",
                 figura_mapa(FILTROS_VACIOS, _m0, "origen", "viajes", "claro", "pan"), id_titulo="mapa-titulo"),
         tarjeta("calor", "calor", "Viajes por hora y día de la semana",
-                "Hora de recogida · clic en una celda para filtrar", figura_calor(FILTROS_VACIOS, _m0, "claro")),
+                "Hora de inicio · clic en una celda para filtrar", figura_calor(FILTROS_VACIOS, _m0, "claro")),
         tarjeta("pago", "pago", "Viajes por tipo de pago", "Clic en una barra para filtrar",
                 figura_pago(FILTROS_VACIOS, _m0, "claro"),
                 pie=html.Div(nota_pago(_m0), id="pago-nota", className="sub pie")),
@@ -822,7 +822,7 @@ app.layout = html.Div([
                 dcc.RadioItems(id="sb-metrica", value="n", inline=True, className="seg",
                                options=[{"label": "Viajes", "value": "n"}, {"label": "Importe (USD)", "value": "imp"}]),
                 html.Button("Ver todo", id="sb-reset", n_clicks=0, className="btn btn-sm",
-                            title="Volver al anillo completo", style={"marginLeft": "auto"}),
+                            title="P1: quitar la selección del mapa · P2 y P3: volver al anillo completo", style={"marginLeft": "auto"}),
             ], className="card-cab sb-cab"),
             html.Div("", id="sb-titulo", className="sub sb-titulo"),
             html.Div(dcc.Graph(id="sunburst", config={**CONFIG, "displayModeBar": False}, style={"height": "100%"},
@@ -865,11 +865,12 @@ clientside_callback(
     Input("calor", "clickData"), Input("pago", "clickData"),
     Input("disp", "selectedData"), Input("prop", "selectedData"),
     Input("limpiar", "n_clicks"), Input("modo", "value"), Input("sunburst", "clickData"),
+    Input("sb-reset", "n_clicks"),
     State("filtros", "data"), State("sb-vista", "value"), State("sb-metrica", "value"),
     prevent_initial_call=True,
 )
-def actualizar_filtros(clic_mapa, sel_mapa, clic_calor, clic_pago, sel_disp, sel_prop, _n, modo, clic_sb, f,
-                       vista, metrica):
+def actualizar_filtros(clic_mapa, sel_mapa, clic_calor, clic_pago, sel_disp, sel_prop, _n, modo, clic_sb, _reset,
+                       f, vista, metrica):
     f = dict(f)
     disparo = ctx.triggered_id
     prop_disparo = ctx.triggered[0]["prop_id"] if ctx.triggered else ""
@@ -878,6 +879,11 @@ def actualizar_filtros(clic_mapa, sel_mapa, clic_calor, clic_pago, sel_disp, sel
         f = dict(FILTROS_VACIOS)
     elif disparo == "modo":
         f["zonas"] = []  # las zonas elegidas eran de origen (o destino): se reinician
+    elif disparo == "sb-reset":
+        # «Ver todo» en P1 (donde el clic selecciona en vez de ampliar): quita la selección de zonas.
+        if vista != "p1" or not f["zonas"]:
+            return no_update, None, None, None, None
+        f["zonas"] = []
     elif disparo == "sunburst":
         # P1: un distrito selecciona todas sus zonas en el mapa; una zona, esa zona; «Otras zonas»,
         # las zonas agrupadas ahí. Un segundo clic en el mismo sector quita la selección.

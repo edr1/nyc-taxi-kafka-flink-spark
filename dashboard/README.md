@@ -135,7 +135,7 @@ Ejemplos para explorar:
   Bronx `#CC79A7`, Staten Island `#E69F00`, Newark `#56B4E9`. Son los mismos que en el dashboard en tiempo real.
 - **Rótulos homologados con el dashboard en tiempo real:** cada tarjeta tiene un título (h2) y un
   subtítulo con la instrucción de uso, fuera del gráfico. Importes como `USD 1.234`, porcentajes
-  `12,3 %`, horas `18–19 h`, "recogida / origen / destino" y tooltips con el nombre en negrita
+  `12,3 %`, horas `18–19 h`, "inicio / origen / destino" y tooltips con el nombre en negrita
   seguido de `n viajes · % del total`. Formato numérico español (1.234,5) también en los ejes.
 
 ## Relación con la clase (Semana 4: quadtrees, bundling, cubos)

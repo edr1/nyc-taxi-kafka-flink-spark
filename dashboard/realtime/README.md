@@ -53,7 +53,7 @@ procesado por Flink". Cada instancia usa un grupo de consumidores propio y no in
 
 | Elemento | Detalle |
 |---|---|
-| **Pin por viaje** | Cae en el centroide de la zona de origen, con color por distrito (Okabe-Ito) y una onda al llegar. Dura 7 s; al hacer clic se ve origen → destino, la hora de recogida histórica, la distancia, el importe y la latencia. |
+| **Pin por viaje** | Cae en el centroide de la zona de origen, con color por distrito (Okabe-Ito) y una onda al llegar. Dura 7 s; al hacer clic se ve origen → destino, la hora de inicio histórica, la distancia, el importe y la latencia. |
 | **Rastro de 2 min** | Punto que se desvanece en el lugar de cada viaje reciente. Se puede desactivar. |
 | **Sombreado por zona** | Intensidad según los viajes acumulados (escala logarítmica). La zona destella al recibir un viaje y el tooltip muestra su conteo. |
 | **Indicadores** | Viajes procesados, viajes en los últimos 60 s, importe acumulado e importe medio, zona más activa y latencia mediana productor → pantalla (y productor → Flink). |
@@ -67,7 +67,7 @@ procesado por Flink". Cada instancia usa un grupo de consumidores propio y no in
 | Vista | Anillos (de dentro hacia fuera) | Qué responde |
 |---|---|---|
 | **P1 · Distritos y zonas** | Distrito → 10 zonas principales + "Otras zonas". Alterna entre **viajes** e **importe (USD)** | Qué distritos y zonas concentran más viajes e ingresos |
-| **P2 · Hora y día** | Día de la semana → franja (madrugada, mañana, tarde, noche) → hora | Cómo varía la demanda por día y hora. Usa la **hora de recogida histórica** de cada viaje |
+| **P2 · Hora y día** | Día de la semana → franja (madrugada, mañana, tarde, noche) → hora | Cómo varía la demanda por día y hora. Usa la **hora de inicio histórica** de cada viaje |
 | **P3 · Top 3 por distrito** | Distrito → sus 3 zonas con más viajes. Todos los distritos tienen el mismo ángulo y el hueco representa el resto de zonas | Cuáles son las tres zonas principales de cada distrito y cuánto concentran |
 
 Con el productor en `SAMPLING=balanced` (por defecto), P1 y P3 muestran una distribución
@@ -139,7 +139,7 @@ MODE=demo python app.py              # PowerShell:  $env:MODE="demo"; python app
 
 - La TLC no publica coordenadas, solo la **zona**. El pin se dibuja en el centroide de la zona con
   un desplazamiento visual de unos ±250 m, que es fijo para cada `event_id` y evita que los pines se tapen.
-- La hora del viaje en la lista es la **hora de recogida histórica** (2024). Las ventanas son de
+- La hora del viaje en la lista es la **hora de inicio histórica** (2024). Las ventanas son de
   **tiempo de procesamiento** de Flink, igual que en `live_metrics`: miden el ritmo del replay
   (≈ `EVENTS_PER_SECOND` × 60), no la demanda real de 2024.
 - Los contadores empiezan al arrancar el servicio. Reiniciar el contenedor los pone a cero.

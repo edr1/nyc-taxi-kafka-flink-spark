@@ -122,7 +122,7 @@ class Estado:
         self.ventanas: dict[str, dict] = {}               # window_end -> {zona: [viajes, importe]}
         # Agregados para las preguntas de negocio (desde la apertura del servicio)
         self.imp_zona: Counter[int] = Counter()           # P1: importe por zona
-        self.dia_hora: Counter[tuple[int, int]] = Counter()  # P2: (día 0=lunes, hora) de la recogida histórica
+        self.dia_hora: Counter[tuple[int, int]] = Counter()  # P2: (día 0=lunes, hora) de la inicio histórica
         self.muestreo: Counter[str] = Counter()           # balanced / random / sequential / desconocido
         self.alpha = None
         self.agg_version = 0
@@ -148,14 +148,14 @@ class Estado:
         lat_total = (ahora - ing).total_seconds() * 1000 if ing else None
         lat_flink = (proc - ing).total_seconds() * 1000 if (ing and proc) else None
         importe = float(ev.get("total_amount") or 0.0)
-        recogida = _parse_ts(ev.get("pickup_datetime"))   # hora local de NYC escrita sin zona
+        inicio = _parse_ts(ev.get("pickup_datetime"))   # hora local de NYC escrita sin zona
         viaje = {
             "id": eid,
             "zid": zid, "zona": z["zona"], "distrito": z["distrito"],
             "lon": round(z["lon"] + dx, 6), "lat": round(z["lat"] + dy, 6),
             "destino": dz["zona"] if dz else "Desconocido",
             "destino_distrito": dz["distrito"] if dz else "",
-            "recogida": ev.get("pickup_datetime"),
+            "inicio": ev.get("pickup_datetime"),
             "importe": round(importe, 2),
             "distancia_km": round(float(ev.get("trip_distance") or 0) * 1.609344, 2),
             "lat_ms": round(lat_total) if lat_total is not None else None,
@@ -167,8 +167,8 @@ class Estado:
             self.importe += importe
             self.por_zona[zid] += 1
             self.imp_zona[zid] += importe
-            if recogida is not None:
-                self.dia_hora[(recogida.weekday(), recogida.hour)] += 1
+            if inicio is not None:
+                self.dia_hora[(inicio.weekday(), inicio.hour)] += 1
             self.muestreo[str(ev.get("sampling") or "desconocido")] += 1
             if ev.get("balance_alpha") is not None:
                 self.alpha = ev.get("balance_alpha")

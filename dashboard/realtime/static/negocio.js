@@ -155,7 +155,7 @@ window.Negocio = (() => {
 
   const TITULOS = {
     p1: "P1 · Distrito → zona de origen (las 10 zonas principales de cada distrito) · clic = seleccionar en el mapa",
-    p2: "P2 · Día de la semana → franja horaria → hora de recogida",
+    p2: "P2 · Día de la semana → franja horaria → hora de inicio",
     p3: "P3 · Distrito → sus 3 zonas con más viajes · cada distrito con el mismo ángulo; el hueco = resto de zonas",
   };
 
@@ -277,7 +277,11 @@ window.Negocio = (() => {
     document.querySelectorAll("input[name=sb-metrica]").forEach(r => r.onchange = () => {
       metrica = r.value; nivel.p1 = ""; dibujar();
     });
-    $("sb-reset").onclick = () => { nivel[vista] = ""; dibujar(); };
+    $("sb-reset").onclick = () => {
+      // En P1 el clic selecciona zonas en el mapa (no amplía): «Ver todo» quita esa selección.
+      if (vista === "p1" && window.MapaSel) MapaSel.limpiar();
+      nivel[vista] = ""; dibujar();
+    };
   }
   enlazar();
   Tema.alCambiar(() => dibujar());

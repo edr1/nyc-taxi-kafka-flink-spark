@@ -14,7 +14,7 @@ sequential Comportamiento original: los primeros MAX_EVENTS registros en orden d
            (enero empieza en la noche de Año Nuevo: ≈ 95 % Manhattan).
 
 En balanced y random solo se publican viajes válidos: zona de origen 1-263, importe y
-distancia no negativos, sin nulos en los campos clave y recogida dentro del mes del archivo.
+distancia no negativos, sin nulos en los campos clave y inicio dentro del mes del archivo.
 Cada evento lleva `sampling` y `balance_alpha` para poder filtrar después en el lake / Spark:
 los eventos balanceados NO representan la demanda real.
 
