@@ -506,7 +506,7 @@ def figura_propina(f: dict, m: dict, tema: str) -> go.Figure:
 # Sunburst de preguntas de negocio (mismas vistas que dashboard/realtime/static/negocio.js)
 # --------------------------------------------------------------------------------------
 SB_TITULOS = {
-    "p1": "P1 · Distrito → zona de {modo} (las 10 zonas principales de cada distrito) · {metrica}",
+    "p1": "P1 · Distrito → zona de {modo} (las 10 zonas principales de cada distrito) · {metrica} · clic = seleccionar en el mapa",
     "p2": "P2 · Día de la semana → franja horaria → hora de recogida",
     "p3": "P3 · Distrito → sus 3 zonas con más viajes · cada distrito con el mismo ángulo; el hueco = resto de zonas",
 }
@@ -539,7 +539,32 @@ def _sunburst(ids, labels, parents, values, colors, custom, texttemplate, hover,
     return fig
 
 
-def figura_sunburst(m: dict, modo: str, vista: str, metrica: str, tema: str) -> go.Figure:
+def zonas_p1(zs: list[int], v: np.ndarray) -> list[int]:
+    """Zonas de un distrito en el orden del sunburst P1 (mayor a menor; empate por id)."""
+    return sorted(zs, key=lambda z: (-v[z], z))
+
+
+def sin_zonas(m: dict) -> dict:
+    return {k: v for k, v in m.items() if k != "zonas"}
+
+
+def zonas_de_sector(sector_id: str, m: dict, modo: str, metrica: str) -> list[int]:
+    """Zonas que representa un sector del sunburst P1: d:<distrito> (todas las zonas del distrito),
+    z:<id> (esa zona) u o:<distrito> (las «Otras zonas» del distrito)."""
+    tipo, _, valor = sector_id.partition(":")
+    if tipo == "z":
+        return [int(valor)]
+    if tipo == "d":
+        return [int(z) for z in ZONA_IDS if DISTRITO_ZONA[z] == valor]
+    if tipo == "o":
+        n, imp, _dh, distritos = agregados(sin_zonas(m), modo)
+        v = n if metrica == "n" else imp
+        zs = dict(distritos).get(valor, [])
+        return sorted(zonas_p1(zs, v)[ZONAS_POR_DISTRITO:])
+    return []
+
+
+def figura_sunburst(m: dict, modo: str, vista: str, metrica: str, tema: str, sel_zonas=()) -> go.Figure:
     t = TEMAS[tema]
     n, imp, dh, distritos = agregados(m, modo)
     ids, labels, parents, values, colors, custom = [], [], [], [], [], []
@@ -551,20 +576,23 @@ def figura_sunburst(m: dict, modo: str, vista: str, metrica: str, tema: str) -> 
         return fig
 
     if vista == "p1":
+        # P1 no se filtra por las zonas elegidas (las elige él mismo): las resalta y atenúa el resto.
         v = n if metrica == "n" else imp
+        sel = set(sel_zonas)
+        tenue = lambda c, zs_: mezclar(c, t["mezcla"], 0.82) if sel and not sel.intersection(zs_) else None  # noqa: E731
         for d, zs in distritos:
             c = COLOR_DISTRITO.get(d, "#6b7280")
             did = f"d:{d}"
             ids.append(did); labels.append(corto(d)); parents.append(""); values.append(float(v[zs].sum()))
-            colors.append(c); custom.append([fmt(n[zs].sum()), usd(imp[zs].sum())])
-            orden = sorted(zs, key=lambda z: -v[z])
+            colors.append(tenue(c, zs) or c); custom.append([fmt(n[zs].sum()), usd(imp[zs].sum())])
+            orden = zonas_p1(zs, v)
             for i, z in enumerate(orden[:ZONAS_POR_DISTRITO]):
                 ids.append(f"z:{z}"); labels.append(NOMBRE_ZONA[z]); parents.append(did); values.append(float(v[z]))
-                colors.append(mezclar(c, t["mezcla"], 0.25 + 0.04 * i)); custom.append([fmt(n[z]), usd(imp[z])])
+                colors.append(tenue(c, [z]) or mezclar(c, t["mezcla"], 0.25 + 0.04 * i)); custom.append([fmt(n[z]), usd(imp[z])])
             resto = orden[ZONAS_POR_DISTRITO:]
             if resto:
                 ids.append(f"o:{d}"); labels.append(f"Otras {len(resto)} zonas"); parents.append(did)
-                values.append(float(v[resto].sum())); colors.append(mezclar(c, t["mezcla"], 0.75))
+                values.append(float(v[resto].sum())); colors.append(tenue(c, resto) or mezclar(c, t["mezcla"], 0.75))
                 custom.append([fmt(n[resto].sum()), usd(imp[resto].sum())])
         quien = "viajes" if metrica == "n" else "importe"
         return _sunburst(ids, labels, parents, values, colors, custom, "%{label}<br>%{percentRoot:.1%}",
@@ -799,7 +827,7 @@ app.layout = html.Div([
             html.Div("", id="sb-titulo", className="sub sb-titulo"),
             html.Div(dcc.Graph(id="sunburst", config={**CONFIG, "displayModeBar": False}, style={"height": "100%"},
                                figure=figura_sunburst(_m0, "origen", "p1", "n", "claro")), className="card-graf"),
-            html.Div("Clic en un sector para ampliarlo y en el centro para volver · respeta todos los filtros activos",
+            html.Div("P1: clic en un distrito o una zona para seleccionarlo en el mapa (otro clic lo quita) · P2 y P3: clic para ampliar",
                      className="sub pie"),
         ], className="card sb"),
         html.Div([html.H2("Respuestas rápidas"),
@@ -832,14 +860,16 @@ clientside_callback(
 @app.callback(
     Output("filtros", "data"),
     Output("mapa", "clickData"), Output("calor", "clickData"), Output("pago", "clickData"),
+    Output("sunburst", "clickData"),
     Input("mapa", "clickData"), Input("mapa", "selectedData"),
     Input("calor", "clickData"), Input("pago", "clickData"),
     Input("disp", "selectedData"), Input("prop", "selectedData"),
-    Input("limpiar", "n_clicks"), Input("modo", "value"),
-    State("filtros", "data"),
+    Input("limpiar", "n_clicks"), Input("modo", "value"), Input("sunburst", "clickData"),
+    State("filtros", "data"), State("sb-vista", "value"), State("sb-metrica", "value"),
     prevent_initial_call=True,
 )
-def actualizar_filtros(clic_mapa, sel_mapa, clic_calor, clic_pago, sel_disp, sel_prop, _n, _modo, f):
+def actualizar_filtros(clic_mapa, sel_mapa, clic_calor, clic_pago, sel_disp, sel_prop, _n, modo, clic_sb, f,
+                       vista, metrica):
     f = dict(f)
     disparo = ctx.triggered_id
     prop_disparo = ctx.triggered[0]["prop_id"] if ctx.triggered else ""
@@ -848,6 +878,14 @@ def actualizar_filtros(clic_mapa, sel_mapa, clic_calor, clic_pago, sel_disp, sel
         f = dict(FILTROS_VACIOS)
     elif disparo == "modo":
         f["zonas"] = []  # las zonas elegidas eran de origen (o destino): se reinician
+    elif disparo == "sunburst":
+        # P1: un distrito selecciona todas sus zonas en el mapa; una zona, esa zona; «Otras zonas»,
+        # las zonas agrupadas ahí. Un segundo clic en el mismo sector quita la selección.
+        sector = ((clic_sb or {}).get("points") or [{}])[0].get("id")
+        if vista != "p1" or not sector:
+            return no_update, None, None, None, None
+        zs = zonas_de_sector(sector, mascaras(f, modo), modo, metrica)
+        f["zonas"] = [] if sorted(f["zonas"]) == zs else zs
     elif prop_disparo == "mapa.clickData" and clic_mapa:
         z = int(clic_mapa["points"][0]["location"])
         zs = set(f["zonas"])
@@ -859,7 +897,7 @@ def actualizar_filtros(clic_mapa, sel_mapa, clic_calor, clic_pago, sel_disp, sel
         # Al redibujar, Plotly emite una selección vacía (o nula): se ignora para no borrar
         # las zonas recién elegidas. Para quitarlas: clic en cada zona o «Limpiar filtros».
         if not zs:
-            return no_update, None, None, None
+            return no_update, None, None, None, None
         f["zonas"] = zs
     elif disparo == "calor" and clic_calor:
         p = clic_calor["points"][0]
@@ -880,7 +918,7 @@ def actualizar_filtros(clic_mapa, sel_mapa, clic_calor, clic_pago, sel_disp, sel
         elif sel_disp is None:
             f["disp"] = None
         else:
-            return no_update, None, None, None
+            return no_update, None, None, None, None
     elif disparo == "prop":
         if sel_prop and sel_prop.get("range"):
             lo, hi = sorted(sel_prop["range"]["x"])
@@ -891,10 +929,10 @@ def actualizar_filtros(clic_mapa, sel_mapa, clic_calor, clic_pago, sel_disp, sel
         elif sel_prop is None:
             f["prop"] = None
         else:
-            return no_update, None, None, None
+            return no_update, None, None, None, None
     else:
-        return no_update, None, None, None
-    return f, None, None, None
+        return no_update, None, None, None, None
+    return f, None, None, None, None
 
 
 # ---- 2) Estado de filtros -> vistas ------------------------------------------------------
@@ -944,9 +982,13 @@ def cambiar_herramienta(herramienta):
 )
 def redibujar_sunburst(f, modo, tema, vista, metrica, _reset):
     m = mascaras(f, modo)
+    if vista == "p1":
+        fig = figura_sunburst(sin_zonas(m), modo, vista, metrica, tema, sel_zonas=f["zonas"])
+    else:
+        fig = figura_sunburst(m, modo, vista, metrica, tema)
     titulo = SB_TITULOS[vista].format(modo=modo, metrica="viajes" if metrica == "n" else "importe (USD)")
     estilo = {"visibility": "visible" if vista == "p1" else "hidden"}
-    return figura_sunburst(m, modo, vista, metrica, tema), respuestas(m, modo), titulo, estilo
+    return fig, respuestas(m, modo), titulo, estilo
 
 
 if __name__ == "__main__":

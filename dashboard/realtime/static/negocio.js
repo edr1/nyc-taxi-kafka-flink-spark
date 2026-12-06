@@ -45,25 +45,46 @@ window.Negocio = (() => {
       .concat(Object.keys(g).filter(d => !ORDEN_DISTRITO.includes(d)).map(d => ({ distrito: d, zonas: g[d] })));
   }
 
+  // Orden de las zonas de un distrito en P1 (mayor a menor; empate por id), igual que en el histórico.
+  const ordenP1 = zonas => zonas.slice().sort((a, b) => (b[metrica] - a[metrica]) || (a.zid - b.zid));
+
+  // Clic en un sector de P1 → selección en el mapa: d:<distrito> todas sus zonas, z:<id> esa zona,
+  // o:<distrito> las «Otras zonas» agrupadas. Otro clic en el mismo sector la quita.
+  function seleccionarSector(pt) {
+    if (!pt || !pt.id || !window.MapaSel) return;
+    const i = pt.id.indexOf(":"), tipo = pt.id.slice(0, i), valor = pt.id.slice(i + 1);
+    let zids = [], etiqueta = "";
+    if (tipo === "z") { zids = [Number(valor)]; etiqueta = pt.label; }
+    else if (tipo === "d") { zids = MapaSel.zonasDeDistrito(valor); etiqueta = CORTO(valor); }
+    else if (tipo === "o" && ultimo) {
+      zids = ordenP1(ultimo.zonas.filter(z => z.distrito === valor)).slice(ZONAS_POR_DISTRITO).map(z => z.zid);
+      etiqueta = `Otras zonas de ${CORTO(valor)}`;
+    }
+    MapaSel.alternar(pt.id, zids, etiqueta);
+  }
+
   function trazaP1(agg) {
     const ids = [], labels = [], parents = [], values = [], colors = [], custom = [];
     const total = agg.zonas.reduce((a, z) => a + z[metrica], 0);
+    // Zonas seleccionadas en el mapa desde este sunburst: se resaltan y el resto se atenúa.
+    const sel = window.MapaSel ? MapaSel.zonas() : new Set();
+    const tenue = (c, zs) => (sel.size && !zs.some(z => sel.has(z.zid)) ? aclarar(c, 0.82) : null);
     for (const { distrito, zonas } of porDistrito(agg.zonas)) {
       const c = COLOR_DISTRITO[distrito] || "#6b7280";
       const vd = zonas.reduce((a, z) => a + z[metrica], 0);
       const nd = zonas.reduce((a, z) => a + z.n, 0);
       const id = "d:" + distrito;
-      ids.push(id); labels.push(CORTO(distrito)); parents.push(""); values.push(vd); colors.push(c);
+      ids.push(id); labels.push(CORTO(distrito)); parents.push(""); values.push(vd); colors.push(tenue(c, zonas) || c);
       custom.push([nd, zonas.reduce((a, z) => a + z.imp, 0), "distrito"]);
-      const orden = zonas.slice().sort((a, b) => b[metrica] - a[metrica]);
+      const orden = ordenP1(zonas);
       orden.slice(0, ZONAS_POR_DISTRITO).forEach((z, i) => {
         ids.push("z:" + z.zid); labels.push(z.zona); parents.push(id); values.push(z[metrica]);
-        colors.push(aclarar(c, 0.25 + 0.04 * i)); custom.push([z.n, z.imp, "zona"]);
+        colors.push(tenue(c, [z]) || aclarar(c, 0.25 + 0.04 * i)); custom.push([z.n, z.imp, "zona"]);
       });
       const resto = orden.slice(ZONAS_POR_DISTRITO);
       if (resto.length) {
         ids.push("o:" + distrito); labels.push(`Otras ${resto.length} zonas`); parents.push(id);
-        values.push(resto.reduce((a, z) => a + z[metrica], 0)); colors.push(aclarar(c, 0.75));
+        values.push(resto.reduce((a, z) => a + z[metrica], 0)); colors.push(tenue(c, resto) || aclarar(c, 0.75));
         custom.push([resto.reduce((a, z) => a + z.n, 0), resto.reduce((a, z) => a + z.imp, 0), "resto"]);
       }
     }
@@ -133,7 +154,7 @@ window.Negocio = (() => {
   }
 
   const TITULOS = {
-    p1: "P1 · Distrito → zona de origen (las 10 zonas principales de cada distrito)",
+    p1: "P1 · Distrito → zona de origen (las 10 zonas principales de cada distrito) · clic = seleccionar en el mapa",
     p2: "P2 · Día de la semana → franja horaria → hora de recogida",
     p3: "P3 · Distrito → sus 3 zonas con más viajes · cada distrito con el mismo ángulo; el hueco = resto de zonas",
   };
@@ -163,7 +184,13 @@ window.Negocio = (() => {
     }, { displayModeBar: false, responsive: true, locale: "es" });
     if (!el._clicEnlazado) {
       // Recordar el nivel ampliado para que la actualización periódica no deshaga el zoom.
-      el.on("plotly_sunburstclick", ev => { nivel[vista] = ev.nextLevel || ""; });
+      el.on("plotly_sunburstclick", ev => {
+        if (vista === "p1" && window.MapaSel) {   // P1: el clic selecciona en el mapa en lugar de ampliar
+          seleccionarSector(ev.points && ev.points[0]);
+          return false;
+        }
+        nivel[vista] = ev.nextLevel || "";
+      });
       el._clicEnlazado = true;
     }
   }
@@ -256,6 +283,7 @@ window.Negocio = (() => {
   Tema.alCambiar(() => dibujar());
 
   return {
+    redibujar: () => dibujar(),
     actualizar(agg) {
       ultimo = agg;
       dibujar();

@@ -98,3 +98,7 @@
   .sb-cab .seg button, .sb-cab .seg label { flex-shrink: 0; }
   .sb { height: 520px; }
 }
+
+/* Selección de zonas desde el sunburst P1 (etiqueta dentro de los controles del mapa) */
+.sel-chip { display: flex; align-items: center; gap: 8px; border-left: 1px solid var(--borde); padding-left: 12px; }
+.sel-chip[hidden] { display: none; }

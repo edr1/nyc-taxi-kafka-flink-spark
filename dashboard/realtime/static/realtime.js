@@ -70,6 +70,15 @@
         "line-opacity": ["case", ["boolean", ["feature-state", "flash"], false], 1, 0.55],
       },
     });
+    // Zonas seleccionadas desde el sunburst P1: contorno blanco sobre halo oscuro (igual que el histórico).
+    for (const [id, color, ancho] of [["zonas-sel-halo", "#111111", 5], ["zonas-sel", "#ffffff", 2.5]]) {
+      map.addLayer({
+        id, type: "line", source: "zonas",
+        paint: { "line-color": color, "line-width": ancho,
+                 "line-opacity": ["case", ["boolean", ["feature-state", "sel"], false], 1, 0] },
+      });
+    }
+    zonasGeo = geo.features;
     map.addSource("rastro", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({
       id: "rastro", type: "circle", source: "rastro",
@@ -119,6 +128,57 @@
       map.setFeatureState({ source: "zonas", id: Number(zid) }, { r: Math.log1p(n) / lmax });
     }
   }
+
+  // ---------------------------------------------------------------- selección desde el sunburst (P1)
+  // Un distrito selecciona todas sus zonas, una zona solo esa zona; otro clic en el mismo sector la quita.
+  let zonasGeo = [];
+  let seleccion = { clave: null, zids: new Set() };
+  const chip = document.createElement("span");
+  chip.className = "sel-chip";
+  chip.hidden = true;
+  chip.innerHTML = '<span>Selección: <b></b></span><button class="btn btn-sm" type="button">Quitar</button>';
+  document.querySelector(".mapa-ctrl").appendChild(chip);
+  chip.querySelector("button").onclick = () => limpiarSeleccion();
+
+  function marcar(zids, valor) {
+    if (!mapaListo) return;
+    zids.forEach(z => map.setFeatureState({ source: "zonas", id: z }, { sel: valor }));
+  }
+
+  function encuadrar(zids) {
+    let o = 180, s = 90, e = -180, n = -90;
+    const recorrer = c => {
+      if (typeof c[0] === "number") { o = Math.min(o, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); }
+      else c.forEach(recorrer);
+    };
+    zonasGeo.filter(f => zids.has(f.properties.LocationID)).forEach(f => recorrer(f.geometry.coordinates));
+    if (e > o) map.fitBounds([[o, s], [e, n]], { padding: 60, maxZoom: 13.5, duration: 700 });
+  }
+
+  function limpiarSeleccion() {
+    marcar(seleccion.zids, false);
+    seleccion = { clave: null, zids: new Set() };
+    chip.hidden = true;
+    if (window.Negocio) Negocio.redibujar();
+  }
+
+  function alternarSeleccion(clave, zids, etiqueta) {
+    if (!zids.length || seleccion.clave === clave) { limpiarSeleccion(); return; }
+    marcar(seleccion.zids, false);
+    seleccion = { clave, zids: new Set(zids) };
+    marcar(seleccion.zids, true);
+    chip.querySelector("b").textContent = `${etiqueta} (${zids.length} ${zids.length === 1 ? "zona" : "zonas"})`;
+    chip.hidden = false;
+    encuadrar(seleccion.zids);
+    if (window.Negocio) Negocio.redibujar();
+  }
+
+  window.MapaSel = {
+    alternar: alternarSeleccion,
+    limpiar: limpiarSeleccion,
+    zonas: () => seleccion.zids,
+    zonasDeDistrito: d => zonasGeo.filter(f => f.properties.distrito === d).map(f => f.properties.LocationID),
+  };
 
   function destello(zid) {
     map.setFeatureState({ source: "zonas", id: zid }, { flash: true });
