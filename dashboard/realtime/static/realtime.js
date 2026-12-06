@@ -198,7 +198,7 @@
       ? `productor → pantalla · hasta Flink: ${nf.format(s.lat_flink_p50)} ms`
       : "productor → pantalla";
     const d = new Date(s.desde);
-    $("k-desde").textContent = `desde ${d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })} (apertura del servicio)`;
+    $("k-desde").textContent = `desde ${d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}`;
     pintarEstado(s.kafka, s.modo);
   }
 

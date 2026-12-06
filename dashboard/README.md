@@ -57,7 +57,7 @@ El shapefile `taxi_zones.zip` se descarga de la misma página
 - Plotly entrega los eventos que exige el enunciado: **clic** (`clickData`) y **selección con
   rectángulo o lazo** (`selectedData`), también sobre el mapa.
 - Dash conecta esos eventos con callbacks de Python, así que el filtrado cruzado se hace con
-  pandas/numpy sobre los 2,8 millones de viajes del mes, no con una muestra.
+  pandas/numpy sobre los 2,8 millones de viajes del periodo, no con una muestra.
 - El mapa (`Choroplethmap`, MapLibre) no necesita token y acepta el GeoJSON de las zonas.
 - Altair/Vega-Lite también enlaza vistas, pero tendría que embeber los datos en el navegador
   (inviable con 2,8 M de filas sin agregar previamente).

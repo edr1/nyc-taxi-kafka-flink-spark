@@ -656,7 +656,7 @@ def respuestas(m: dict, modo: str) -> list:
             html.Span(" · ".join(f"{i + 1}. {NOMBRE_ZONA[z]} ({fmt(n[z])})" for i, z in enumerate(top)), className="top3"),
         ]))
     return [
-        html.Div(f"Basado en {fmt(N_)} viajes del mes con los filtros actuales · {usd(I_)}", className="sub"),
+        html.Div(f"Basado en {fmt(N_)} viajes del periodo con los filtros actuales · {usd(I_)}", className="sub"),
         html.H3("P1 · ¿Qué distritos y zonas concentran más viajes e ingresos?"), html.Ul(p1),
         html.H3("P2 · ¿Cómo varía la demanda según la hora y el día de la semana?"), html.Ul(p2),
         html.H3("P3 · ¿Cuáles son las tres zonas con más viajes en cada distrito?"), html.Ul(p3, className="p3"),
@@ -679,8 +679,8 @@ def kpis(m: dict) -> list:
 
     importe = float(sel(TOTAL, mask).sum(dtype=np.float64))
     items = [
-        ("Viajes", fmt(n), f"{pct(n, N)} del mes"),
-        ("Importe total", usd_compacto(importe), f"{pct(importe, IMPORTE_MES)} del importe del mes"),
+        ("Viajes", fmt(n), f"{pct(n, N)} del periodo"),
+        ("Importe total", usd_compacto(importe), f"{pct(importe, IMPORTE_MES)} del importe del periodo"),
         ("Tarifa media", usd(media(TARIFA), 2), f"importe medio {usd(media(TOTAL), 2)}"),
         ("Propina media (tarjeta)", f"{fmt(media(PROP, t), 1)} %", f"de la tarifa · {usd(media(PROP_USD, t), 2)} de media"),
         ("Distancia media", f"{fmt(media(DIST), 1)} km", "por viaje"),
@@ -710,7 +710,7 @@ def describir(f: dict, modo: str) -> list:
         lo, hi = f["prop"]
         partes.append(f"Propina {fmt(lo)}–{fmt(min(hi, 100))} %" + (" (incluye 100 %)" if hi > 100 else ""))
     if not partes:
-        return [html.Span("Sin filtros: se muestran todos los viajes del mes.", className="muted")]
+        return [html.Span("Sin filtros: se muestran todos los viajes del periodo.", className="muted")]
     return [html.B("Filtros activos: ")] + [html.Span(p, className="chip") for p in partes]
 
 
