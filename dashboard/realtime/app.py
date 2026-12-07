@@ -69,6 +69,7 @@ def config_mapa_base() -> dict:
             "maxzoom": 19}
 
 RECENT_MAX = 400          # viajes recientes que recibe un navegador al conectarse
+PUNTOS_MAX = 20000        # puntos (uno por viaje) que persisten en el mapa; los más antiguos salen primero
 BATCH_EVERY_S = 0.25      # frecuencia de envío al navegador
 BATCH_MAX = 200           # máximo de viajes por lote (el resto solo suma a los contadores)
 WINDOWS_KEPT = 10         # ventanas Flink recordadas
@@ -116,6 +117,7 @@ class Estado:
         self.importe = 0.0
         self.por_zona: Counter[int] = Counter()
         self.recientes: deque[dict] = deque(maxlen=RECENT_MAX)
+        self.puntos: deque[list] = deque(maxlen=PUNTOS_MAX)  # [lon, lat, distrito, t] de cada viaje
         self.llegadas: deque[float] = deque()            # instantes (monotonic) de los últimos 60 s
         self.latencias: deque[float] = deque(maxlen=500)  # productor -> dashboard, ms
         self.lat_flink: deque[float] = deque(maxlen=500)  # productor -> salida de Flink, ms
@@ -129,6 +131,7 @@ class Estado:
         self.agg_enviado = (-1, 0.0)                      # (versión, instante) del último envío
         self.pendientes: list[dict] = []
         self.descartados_lote = 0
+        self.puntos_omitidos: list[list] = []  # puntos de los viajes en ráfaga que no caben en el lote
         self.ventanas_nuevas: list[dict] = []
         self.kafka = {"estado": "iniciando", "detalle": ""}
         self.clientes: list[queue.Queue] = []
@@ -174,6 +177,7 @@ class Estado:
                 self.alpha = ev.get("balance_alpha")
             self.agg_version += 1
             self.recientes.append(viaje)
+            self.puntos.append([viaje["lon"], viaje["lat"], viaje["distrito"], round(viaje["t"], 1)])
             self.llegadas.append(time.monotonic())
             if lat_total is not None and 0 <= lat_total < 3_600_000:
                 self.latencias.append(lat_total)
@@ -183,6 +187,8 @@ class Estado:
                 self.pendientes.append(viaje)
             else:
                 self.descartados_lote += 1
+                if len(self.puntos_omitidos) < PUNTOS_MAX:
+                    self.puntos_omitidos.append(self.puntos[-1])
 
     def agregar_ventana(self, m: dict) -> None:
         zid = m.get("pu_location_id")
@@ -246,7 +252,7 @@ class Estado:
     def snapshot(self) -> dict:
         with self.lock:
             self.agg_enviado = (self.agg_version, time.monotonic())
-            return {"stats": self._stats(), "recientes": list(self.recientes),
+            return {"stats": self._stats(), "recientes": list(self.recientes), "puntos": list(self.puntos),
                     "por_zona": dict(self.por_zona), "ventana": self._resumen_ventana(),
                     "agg": self._agregados()}
 
@@ -258,12 +264,14 @@ class Estado:
             if not self.pendientes and not hay_ventana and not hay_agg:
                 return None
             lote = {"viajes": self.pendientes, "omitidos": self.descartados_lote,
+                    "puntos_omitidos": self.puntos_omitidos,
                     "stats": self._stats(), "por_zona": dict(self.por_zona) if hay_ventana else None,
                     "ventana": self._resumen_ventana() if hay_ventana else None,
                     "agg": self._agregados() if hay_agg else None}
             if hay_agg:
                 self.agg_enviado = (self.agg_version, time.monotonic())
             self.pendientes, self.descartados_lote, self.ventanas_nuevas = [], 0, []
+            self.puntos_omitidos = []
             return lote
 
     def estado_kafka(self, estado: str, detalle: str = "") -> None:

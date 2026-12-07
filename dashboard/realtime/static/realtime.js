@@ -11,7 +11,8 @@
   const colorDe = d => COLOR[d] || "#6b7280";
   const PIN_VIDA_MS = 7000;     // tiempo que un pin permanece en el mapa
   const PINES_MAX = 120;        // pines simultáneos (los más antiguos salen antes)
-  const RASTRO_S = 120;         // segundos que dura el punto de rastro
+  const RECIENTE_S = 120;       // los puntos de los últimos 2 min se ven más grandes; después quedan fijos
+  const PUNTOS_MAX = 20000;     // puntos que persisten en el mapa (uno por viaje; igual que PUNTOS_MAX en app.py)
   const FEED_MAX = 14;
   const FEED_CADA_MS = 1000;    // la lista muestra como máximo un viaje nuevo por segundo (legible)
 
@@ -24,7 +25,14 @@
   let pausado = false;
   let porZona = {};
   let maxZona = 1;
-  const rastro = [];            // viajes recientes (para la capa de puntos)
+  const puntos = [];            // [lon, lat, distrito, t] de cada viaje: persisten en el mapa
+  let puntosCambiaron = true;
+  const agregarPuntos = ps => {
+    if (!ps || !ps.length) return;
+    puntos.push(...ps);
+    if (puntos.length > PUNTOS_MAX) puntos.splice(0, puntos.length - PUNTOS_MAX);
+    puntosCambiaron = true;
+  };
   const pines = [];             // {marker, el, t}
   let mapaListo = false;
   const colaInicial = [];
@@ -75,7 +83,8 @@
       map.addLayer({
         id, type: "line", source: "zonas",
         paint: { "line-color": color, "line-width": ancho,
-                 "line-opacity": ["case", ["boolean", ["feature-state", "sel"], false], 1, 0] },
+                 "line-opacity": ["case", ["any", ["boolean", ["feature-state", "sel"], false],
+                                                  ["boolean", ["feature-state", "foco"], false]], 1, 0] },
       });
     }
     zonasGeo = geo.features;
@@ -84,9 +93,12 @@
       id: "rastro", type: "circle", source: "rastro",
       paint: {
         "circle-color": ["get", "c"],
-        "circle-radius": ["interpolate", ["linear"], ["get", "a"], 0, 4.5, 1, 2],
-        "circle-opacity": ["interpolate", ["linear"], ["get", "a"], 0, 0.85, 1, 0.08],
-        "circle-stroke-color": C0.contornoPunto, "circle-stroke-width": 0.6,
+        // a = antigüedad relativa (0 = recién llegado, 1 = 2 min o más): se encoge y queda fijo, sin desaparecer.
+        "circle-radius": ["interpolate", ["linear"], ["zoom"],
+          10, ["interpolate", ["linear"], ["get", "a"], 0, 4.5, 1, 2.2],
+          14, ["interpolate", ["linear"], ["get", "a"], 0, 7, 1, 4]],
+        "circle-opacity": ["interpolate", ["linear"], ["get", "a"], 0, 0.95, 1, 0.7],
+        "circle-stroke-color": C0.contornoPunto, "circle-stroke-width": 0.5,
       },
     });
 
@@ -194,7 +206,7 @@
     const lat = v.lat_ms != null ? `${nf.format(v.lat_ms)} ms` : "—";
     return `<b>${esc(v.zona)}</b> <span style="color:${colorDe(v.distrito)}">●</span> ${esc(v.distrito)}<br>
       → ${esc(v.destino)}${v.destino_distrito ? " (" + esc(v.destino_distrito) + ")" : ""}<br>
-      Recogida (histórica): ${esc(fmtFecha(v.inicio))}<br>
+      Inicio (histórico): ${esc(fmtFecha(v.inicio))}<br>
       ${nf2.format(v.distancia_km)} km · <b>USD ${nf2.format(v.importe)}</b><br>
       <span style="color:#6b7280">Latencia productor → pantalla: ${lat}</span>`;
   }
@@ -219,22 +231,23 @@
     setTimeout(() => p.marker.remove(), 600);
   }
 
-  // Envejece pines y rastro
+  // Envejece los pines (efímeros) y redibuja los puntos (persistentes: uno por viaje).
+  let hayRecientes = true;
   setInterval(() => {
     const ahora = performance.now();
     while (pines.length && ahora - pines[0].t > PIN_VIDA_MS) quitarPin(pines.shift(), false);
-    if (!mapaListo) return;
+    if (!mapaListo || !(puntosCambiaron || hayRecientes)) return;
     const tnow = Date.now() / 1000;
-    while (rastro.length && tnow - rastro[0].t > RASTRO_S) rastro.shift();
-    const mostrar = $("c-rastro").checked;
+    hayRecientes = puntos.length > 0 && tnow - puntos[puntos.length - 1][3] < RECIENTE_S;
+    puntosCambiaron = false;
     map.getSource("rastro").setData({
       type: "FeatureCollection",
-      features: mostrar ? rastro.map(v => ({
-        type: "Feature", geometry: { type: "Point", coordinates: [v.lon, v.lat] },
-        properties: { c: colorDe(v.distrito), a: Math.min(1, (tnow - v.t) / RASTRO_S) },
-      })) : [],
+      features: puntos.map(([lon, lat, d, t]) => ({
+        type: "Feature", geometry: { type: "Point", coordinates: [lon, lat] },
+        properties: { c: colorDe(d), a: Math.min(1, Math.max(0, (tnow - t) / RECIENTE_S)) },
+      })),
     });
-  }, 500);
+  }, 1000);
 
   // ---------------------------------------------------------------- panel
   function fmtFecha(s) {
@@ -287,6 +300,23 @@
   }
 
   let ultimoFeed = 0;
+  // Clic en un viaje de la lista: resalta su zona de origen (contorno blanco), la encuadra y abre el detalle.
+  let foco = null;
+  const popupFoco = new maplibregl.Popup({ offset: 10, closeButton: true, closeOnClick: false });
+  popupFoco.on("close", () => quitarFoco());
+  function quitarFoco() {
+    if (foco != null && mapaListo) map.setFeatureState({ source: "zonas", id: foco }, { foco: false });
+    foco = null;
+  }
+  function enfocarViaje(v) {
+    if (!mapaListo) return;
+    if (foco !== v.zid) quitarFoco();
+    foco = v.zid;
+    map.setFeatureState({ source: "zonas", id: v.zid }, { foco: true });
+    encuadrar(new Set([v.zid]));
+    popupFoco.setLngLat([v.lon, v.lat]).setHTML(popupViaje(v)).addTo(map);
+  }
+
   function agregarFeedLegible(v) {
     const ahora = performance.now();
     if (ahora - ultimoFeed < FEED_CADA_MS) return;
@@ -299,7 +329,7 @@
     li.innerHTML = `<i style="background:${colorDe(v.distrito)}"></i>
       <span class="ruta">${esc(v.zona)} → ${esc(v.destino)}</span><span class="imp">USD ${nf2.format(v.importe)}</span>
       <span class="det">${esc(fmtFecha(v.inicio))} · ${nf2.format(v.distancia_km)} km · ${esc(v.distrito)}</span>`;
-    li.onclick = () => map.flyTo({ center: [v.lon, v.lat], zoom: Math.max(map.getZoom(), 12.5) });
+    li.onclick = () => enfocarViaje(v);
     li.style.cursor = "pointer";
     const ul = $("feed");
     ul.prepend(li);
@@ -316,6 +346,9 @@
     e.currentTarget.textContent = pausado ? "Reanudar pines" : "Pausar pines";
     e.currentTarget.classList.toggle("activo", pausado);
   };
+  $("c-rastro").onchange = e => {
+    if (mapaListo) map.setLayoutProperty("rastro", "visibility", e.target.checked ? "visible" : "none");
+  };
   $("c-sombra").onchange = e => {
     if (mapaListo) map.setLayoutProperty("zonas-relleno", "visibility", e.target.checked ? "visible" : "none");
   };
@@ -327,11 +360,10 @@
     if (l.agg && window.Negocio) Negocio.actualizar(l.agg);
     $("omitidos").style.display = l.omitidos ? "block" : "none";
     if (l.omitidos) $("omitidos").textContent = `+${nf.format(l.omitidos)} viajes en ráfaga (contados, sin pin)`;
+    agregarPuntos(l.puntos_omitidos);   // los viajes de una ráfaga no traen pin, pero sí su punto
     if (!l.viajes.length) return;
-    for (const v of l.viajes) {
-      porZona[v.zid] = (porZona[v.zid] || 0) + 1;
-      rastro.push(v);
-    }
+    for (const v of l.viajes) porZona[v.zid] = (porZona[v.zid] || 0) + 1;
+    agregarPuntos(l.viajes.map(v => [v.lon, v.lat, v.distrito, v.t]));
     if (l.por_zona) porZona = Object.fromEntries(Object.entries(l.por_zona).map(([k, n]) => [k, n]));
     // Los agregados ya incluyen los viajes de este lote: reemplazan el conteo incremental.
     if (l.agg) porZona = Object.fromEntries(l.agg.zonas.map(z => [z.zid, z.n]));
@@ -349,7 +381,7 @@
     try {
       const s = await fetch("/api/snapshot").then(r => r.json());
       porZona = s.por_zona || {};
-      rastro.push(...s.recientes);
+      agregarPuntos(s.puntos || s.recientes.map(v => [v.lon, v.lat, v.distrito, v.t]));
       pintarStats(s.stats);
       pintarVentana(s.ventana);
       if (s.agg && window.Negocio) Negocio.actualizar(s.agg);

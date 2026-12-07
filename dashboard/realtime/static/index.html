@@ -44,14 +44,14 @@
     <div class="card mapa-card">
       <div class="card-cab">
         <h2>Mapa por zona de origen: viajes en tiempo real</h2>
-        <div class="sub">Un pin por viaje, color por distrito · clic en un pin para ver el detalle · el sombreado acumula los viajes por zona</div>
+        <div class="sub">Un pin por viaje nuevo y un punto que queda en el mapa, color por distrito · clic en un pin para ver el detalle · el sombreado acumula los viajes por zona</div>
       </div>
       <div class="card-graf">
         <div id="mapa"></div>
         <div class="mapa-ctrl">
           <button class="btn btn-sm" id="b-pausa" title="Detiene la animación; los contadores siguen">Pausar pines</button>
           <label><input type="checkbox" id="c-sombra" checked> Sombrear zonas</label>
-          <label><input type="checkbox" id="c-rastro" checked> Rastro de 2 min</label>
+          <label title="Un punto por viaje, con el color de su distrito; los de los últimos 2 min se ven más grandes"><input type="checkbox" id="c-rastro" checked> Puntos por viaje</label>
         </div>
         <div class="leyenda" id="leyenda"></div>
         <div class="omitidos" id="omitidos"></div>
