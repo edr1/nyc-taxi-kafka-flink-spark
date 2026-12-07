@@ -346,7 +346,10 @@ def figura_mapa(f: dict, m: dict, modo: str, metrica: str, tema: str, herramient
         fig.add_trace(go.Choroplethmap(
             geojson=GEOJSON, featureidkey="properties.LocationID", locations=sel_ids,
             z=[1] * len(sel_ids), colorscale=[[0, "rgba(0,0,0,0)"], [1, "rgba(0,0,0,0)"]], showscale=False,
-            marker=dict(line=dict(width=ancho, color=color)), hoverinfo="skip", name=nombre,
+            marker=dict(opacity=1, line=dict(width=ancho, color=color)), hoverinfo="skip", name=nombre,
+            # Plotly aplica la selección (clic, rectángulo, lazo) a todas las capas: sin esto atenúa
+            # el contorno de las zonas «no seleccionadas» de esta capa y el blanco se ve gris.
+            selected=dict(marker=dict(opacity=1)), unselected=dict(marker=dict(opacity=1)),
         ))
     fig.update_layout(layout_base(
         tema,
@@ -965,6 +968,7 @@ def redibujar(f, metrica, modo, tema, herramienta):
         for i in (1, 2):  # halo y contorno de la selección
             mapa["data"][i]["locations"] = f["zonas"]
             mapa["data"][i]["z"] = [1] * len(f["zonas"])
+            mapa["data"][i]["selectedpoints"] = None
         mapa["layout"]["selections"] = []
     disp, disp_sub = figura_dispersion(f, m, tema)
     return (mapa, figura_calor(f, m, tema), figura_pago(f, m, tema), disp, figura_propina(f, m, tema),
