@@ -1,9 +1,1 @@
-data/historical/*
-data/reference/*
-data/weather/*
 results/*
-!data/historical/.gitkeep
-!data/reference/.gitkeep
-!data/weather/.gitkeep
-!results/.gitkeep
-data.zip
